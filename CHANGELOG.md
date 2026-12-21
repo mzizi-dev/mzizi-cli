@@ -4,6 +4,11 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Fixed — cargo deny and workflow audit on main
+
+- **`serde_json`:** 1.0.157, clearing RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 so `cargo deny` passes again.
+- **`dtolnay/rust-toolchain`:** pin `d915a31d3cb64096b97269d1c7dd6373c82e7d31`, the commit `v1` now points at, so zizmor's `ref-version-mismatch` check passes. Refs #24, #25.
+
 ### Changed — the Homebrew draft carries the v0.15.0 sha256 values
 
 - **`packaging/homebrew/mz.rb`:** version 0.15.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap. Closes #22.
