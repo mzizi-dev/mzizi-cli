@@ -5,8 +5,8 @@ their dependencies from api.mzizi.dev, `mz floor` enforces the Bundu spacing flo
 `mz explore` snapshots a project, and `mz plan` / `mz chat` are the fundi architecture
 agent. Apache-2.0. A Bundu Foundation project.
 
-> **Status: ported and parity-checked, not released.** This repository replaces the
-> TypeScript `@nyuchi/mzizi-cli` (`mzizi-dev/agent-tools`, `mzizi-cli/`, 0.13.0). Nothing here is published to crates.io or npm yet.
+> **Status: released.** `mz` is on npm as `@nyuchi/mzizi-cli` and on crates.io as `mzizi-cli`. It replaced the
+> TypeScript `@nyuchi/mzizi-cli` (`mzizi-dev/agent-tools`, `mzizi-cli/`, 0.13.0).
 
 - `mz add`, `mz floor` (the TypeScript `mzizi check`), `mz explore`, `mz plan`, `mz chat`,
   `mz login`, `mz logout`, `mz whoami`: ported from the TypeScript CLI 0.13.0. Parity notes
