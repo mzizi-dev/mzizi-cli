@@ -4,6 +4,15 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### 0.16.0 — the fundi agent plans with the Bundu Order sizes and Mzizi's own icons
+
+`mz plan` and `mz chat` read the skills built into the binary, and those were at 0.24.0, so they still planned 49px and 56px buttons on a phone, a 4px corner, Lucide icons and lowercase wordmarks. Refs mzizi-dev/mzizi-registry#838.
+
+- **Skills 0.27.0 are embedded** (`skills/`, `src/fundi/skills_data.rs`): on touch a standard button is 42px, a field 45px, and 49px is for hero buttons and calls to action only; on a desktop the large control is 42px. The smallest corner is 5px, page margins step 17, 28, 35 and 42px, spacing follows the Bundu Order, icons are Mzizi's own with Lucide as the fallback, and wordmarks take an initial capital.
+- **`mz floor` keeps its thresholds.** Its table is regenerated from registry 4.53.0 and no value in it changed: the hit region is still 45px on touch and 24px on a desktop.
+- **README:** the status note said nothing here was published. It is, on npm and crates.io.
+- **Version:** 0.15.0 to 0.16.0 in `Cargo.toml`, `Cargo.lock` and `npm/package.json`. Minor release; it ships when the `v0.16.0` tag is pushed.
+
 ### Fixed — cargo deny and workflow audit on main
 
 - **`serde_json`:** 1.0.157, clearing RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 so `cargo deny` passes again.
