@@ -15,7 +15,7 @@ Tests: `tests/fundi_unit.rs`, `tests/fundi_cli.rs` (84 tests, no live network, n
   never verified, as before). No async runtime, no OpenSSL.
 - **Skills are embedded, not fetched.** The TS CLI read the `@nyuchi/mzizi-skills` npm package.
   A Rust binary has no `node_modules`, and `plan` without a key is documented as offline, so the
-  binary embeds a snapshot: `skills/<name>/SKILL.md` (12 skills, 324 KB, from skills 0.29.0) plus a
+  binary embeds a snapshot: `skills/<name>/SKILL.md` (12 skills, 324 KB, from skills 0.31.0) plus a
   generated `src/fundi/skills_data.rs` of `include_str!`s. `scripts/refresh-skills.sh [path]`
   regenerates both; nothing is edited by hand. Fetching `api.mzizi.dev/v1/skills` at run time was
   rejected for `plan` (it would add a network dependency to an offline command and let the corpus
