@@ -4,6 +4,11 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — the install docs and the Homebrew source say 0.16.0 is out (2026-12-24)
+
+- **`packaging/homebrew/mz.rb`:** version 0.16.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap.
+- **README and `docs/install.md`:** they still said nothing had been released and the Homebrew tap did not exist. `cargo install` needs Rust 1.89, as `Cargo.toml` says.
+
 ### 0.16.0 — the fundi agent plans with the Bundu Order sizes and Mzizi's own icons
 
 `mz plan` and `mz chat` read the skills built into the binary, and those were at 0.24.0, so they still planned 49px and 56px buttons on a phone, a 4px corner, Lucide icons and lowercase wordmarks. Refs mzizi-dev/mzizi-registry#838.
