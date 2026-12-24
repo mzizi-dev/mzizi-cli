@@ -7,12 +7,11 @@ The CLI is one Rust binary, `mz`. Pick whichever route suits you; they all end i
 | npm, one shot | `npx @nyuchi/mzizi-cli add button`                                                       | Node 18+   |
 | npm, global   | `npm i -g @nyuchi/mzizi-cli`, then `mz --help`                                           | Node 18+   |
 | pnpm          | `pnpm dlx @nyuchi/mzizi-cli --version`                                                   | Node 18+   |
-| cargo         | `cargo install mzizi-cli`                                                                | Rust 1.85+ |
+| cargo         | `cargo install mzizi-cli`                                                                | Rust 1.89+ |
 | script        | `curl -fsSL https://raw.githubusercontent.com/mzizi-dev/mzizi-cli/main/install.sh \| sh` | curl       |
 | Homebrew      | `brew install mzizi-dev/tap/mz`                                                          | Homebrew   |
 
-Status: nothing has been released from this repository yet. None of these commands works until
-the first release is published. The Homebrew tap does not exist yet.
+The latest release is 0.16.0 (24 December 2026).
 
 ## npm
 
@@ -50,7 +49,7 @@ Installs `mz`, and `mzizi` and `fundi`, the old names, which print a deprecation
 ## install.sh
 
 Installs the release binary to `~/.local/bin` (or `$MZ_INSTALL_DIR`). It never uses sudo, and it
-refuses to install when the sha256 in `SHA256SUMS` does not match. `MZ_VERSION=0.15.0` pins a
+refuses to install when the sha256 in `SHA256SUMS` does not match. `MZ_VERSION=0.16.0` pins a
 version. It supports macOS and Linux (glibc and musl, x86_64 and aarch64); on Windows use npm or cargo.
 
 ## Homebrew
