@@ -4,6 +4,14 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Added — project-aware language command adapter (#34)
+
+Draft integration delegates flat module entry paths to the compiler's shared
+project checker/builder/runner. Existing single-file flows are unchanged. Tested
+the actual `mz` binary against the unpublished compiler using an isolated local
+override (79 selected CLI tests passed); updating the published compiler version
+and completing the Tier 2 diagnostic protocol remain release prerequisites.
+
 ### Changed — the install docs and the Homebrew source say 0.16.0 is out (2026-12-24)
 
 - **`packaging/homebrew/mz.rb`:** version 0.16.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap.

@@ -103,6 +103,18 @@ pub fn run_command(mut args: Vec<String>) -> ExitCode {
         }
     };
 
+    // Project syntax uses the compiler's shared path-aware command adapter.
+    // Ordinary component/service/program requests still use the existing path.
+    if mzizi_lang_compiler::project::requires_project(&src) {
+        return mzizi_lang_compiler::project::project_command(
+            command,
+            path,
+            out.as_deref(),
+            agent,
+            release,
+        );
+    }
+
     // `mz fix`: one pass of every `exact` fix (RFC-0001 §4.3), written back in place, then
     // the ordinary check of the result — so the output and the exit status describe the
     // file as it now is. `guess` fixes are never applied. A fix that was demoted to
@@ -393,6 +405,11 @@ fn many(command: &str, dir: &str, agent: bool) -> ExitCode {
                 continue;
             }
         };
+        if mzizi_lang_compiler::project::requires_project(&src) {
+            eprintln!("mz: {path} uses a module project; check its entry file directly");
+            unreadable += 1;
+            continue;
+        }
         let (report, tally) = if contract {
             check_contract(&src, &path)
         } else {
