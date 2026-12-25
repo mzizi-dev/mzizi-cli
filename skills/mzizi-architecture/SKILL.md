@@ -20,7 +20,7 @@ contract in `contracts/` and its build in `@bundu/ui`. Keep a local copy only wh
 request is open, marked `TODO(mzizi): <PR URL>`. Never fork the shell or restyle it locally.
 
 This skill describes registry `main` at v4.65.0 (`a4cc8f8`, 2026-12-25), the Roots crates at
-0.20.0 and `@bundu/ui` 1.2.0. Counts move, so read the live sources below rather than this text.
+0.20.0 and `@bundu/ui` 1.3.0. Counts move, so read the live sources below rather than this text.
 
 ## Design architecture: the DNA helix
 
@@ -100,7 +100,7 @@ package, `@bundu/ui/contracts/app/*`.
 ### 2. Install it (Astro, the default)
 
 ```bash
-npm install @bundu/ui          # 1.2.0 or later: the header, phone menu, Profile and Settings
+npm install @bundu/ui          # 1.3.0 or later: the header, phone menu, Profile and Settings
 ```
 
 Import the tokens and your brand's overlay (colour and mark only) in your global stylesheet, as
@@ -203,7 +203,8 @@ The parts, by their registry names:
 - **`app-account-panel` and `app-tab-nav`** (Astro and React, registry 4.63.0): the panel that the header's
   profile button opens, and the views of one page as links.
 - **`mzizi-update-prompt`:** tells people that a new version is ready, as a card or a small badge. It has an
-  Astro build from registry 4.64.0; the page opens it with an `update-prompt:show` event.
+  Astro build, `@bundu/ui/app/UpdatePrompt.astro` (`@bundu/ui` 1.3.0); the page opens it with an
+  `update-prompt:show` event.
 - **`mzizi-sidebar`:** always there, opened from the header. On a phone it slides over the page.
 - **The mark follows `brand`:** `nyuchi`, `mukoko`, `kweli`, `bundu` or `bundu-family`. Never redraw it.
 - **A long page** (a guide, privacy, a form) takes `mzizi-reading-page`, or `MziziPageBody` inside a shell.

@@ -427,7 +427,7 @@ gives the package, the export and `since`: the `@bundu/ui` release that first sh
 for the original two families (mzizi-registry #419) and 0.6.0 for the components added since
 (money, plan summary, tier status, confirm action, the markdown renderer, and the trust and
 address primitives).
-`npm view @bundu/ui version` gives the release on npm (1.2.0 on 2026-12-25). `gaps` records where the current build falls short.
+`npm view @bundu/ui version` gives the release on npm (1.3.0 on 2026-12-25). `gaps` records where the current build falls short.
 
 **Every new build starts from its contract, library or component** (owner, 2026-10-31). Write or
 change the contract first, then the builds. A fifth family, `lib/`, holds
