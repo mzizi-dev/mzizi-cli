@@ -2,7 +2,7 @@
 
 `src/lang.rs` is `mzizi-dev/mzizi` `compiler/src/main.rs` (584 lines) moved here with its
 history (`git log --follow src/lang.rs`). The only edit is `fn main()` becoming
-`pub fn run_command(args)`. It uses the library crate `mzizi-lang-compiler` from crates.io (0.18.0, default features off)
+`pub fn run_command(args)`. It uses the library crate `mzizi-lang-compiler` from crates.io (0.22.0, default features off)
 (the `cli` feature is the language repo's own `mz` binary); the dependency points from this repo to the language, never back.
 
 Parity, measured 2026-11-22 against the language repo's own `mz` at the same tag:

@@ -4,6 +4,15 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### 0.17.0 — the fundi agent plans with Mzizi 4.65.0
+
+`mz plan` and `mz chat` read the skills built into the binary, and those followed registry 4.55.0, so they knew nothing of the header, phone menu, Profile and Settings that every product shares, or of the phone menu's new layout. Refs mzizi-dev/mzizi-registry#866.
+
+- **Skills 0.33.0 are embedded** (`skills/`, `src/fundi/skills_data.rs`): one header, phone menu and sidebar for every product, in React and in Astro; Profile and Settings from the registry, never drawn by an app; four places in the phone menu and a fifth beside it; the helix's fifth rung, N13 identity; the crates at 0.20 in install lines; and the Dashboard Standard's buttons and fields as pills.
+- **`mz floor` keeps its thresholds.** Its table is regenerated from registry 4.65.0 and no value in it changed.
+- **The language compiler is `mzizi-lang-compiler` 0.22.0**, from 0.18.0. Its library is the same; only its own test binary was renamed.
+- **Version:** 0.16.0 to 0.17.0 in `Cargo.toml`, `Cargo.lock` and `npm/package.json`. Minor release; it ships when the `v0.17.0` tag is pushed.
+
 ### Changed — the install docs and the Homebrew source say 0.16.0 is out (2026-12-24)
 
 - **`packaging/homebrew/mz.rb`:** version 0.16.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap.
