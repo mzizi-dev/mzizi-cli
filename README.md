@@ -26,7 +26,7 @@ agent. Apache-2.0. A Bundu Foundation project.
 ## Install
 
 See [`docs/install.md`](docs/install.md): `cargo install mzizi-cli`, `install.sh`,
-Homebrew, and the npm wrapper `@nyuchi/mzizi-cli`. The latest release is 0.16.0 (24 December 2026).
+Homebrew, and the npm wrapper `@nyuchi/mzizi-cli`. The latest release is 0.17.0 (26 December 2026).
 
 ## Develop
 

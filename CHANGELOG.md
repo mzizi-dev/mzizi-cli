@@ -4,6 +4,11 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — the install docs and the Homebrew source say 0.17.0 is out (2026-12-26)
+
+- **`packaging/homebrew/mz.rb`:** version 0.17.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap.
+- **README and `docs/install.md`:** the latest release is 0.17.0.
+
 ### 0.17.0 — the fundi agent plans with Mzizi 4.65.0
 
 `mz plan` and `mz chat` read the skills built into the binary, and those followed registry 4.55.0, so they knew nothing of the header, phone menu, Profile and Settings that every product shares, or of the phone menu's new layout. Refs mzizi-dev/mzizi-registry#866.
