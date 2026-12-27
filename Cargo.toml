@@ -2,7 +2,7 @@
 name = "mzizi-cli"
 version = "0.17.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.95"
 description = "The Mzizi CLI: `mzizi add` installs registry components from api.mzizi.dev, plus check, explore and the fundi plan agent."
 license = "Apache-2.0"
 repository = "https://github.com/mzizi-dev/mzizi-cli"
@@ -33,7 +33,7 @@ path = "src/bin/fundi.rs"
 
 [dependencies]
 base64 = "0.23"
-mzizi-lang-compiler = { version = "0.22.0", default-features = false }
+mzizi-lang-compiler = { version = "0.33.0", default-features = false }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = [
     "blocking",

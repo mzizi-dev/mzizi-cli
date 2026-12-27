@@ -4,6 +4,18 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Added — module project command integration (#34)
+
+Use published compiler 0.33.0 for the first flat local module project slice.
+The `mz check`, `mz build` and `mz run` commands recognise project entry files
+and qualified public imports; directory checks deduplicate module diagnostics.
+Single-file commands retain their existing path.
+Project-wide `fix` and `contract` are not yet supported; run them only on
+single-file sources. This does not implement typed Rust interop or complete M2.
+The minimum Rust version for source builds is 1.95 (compiler 0.33.0 uses
+if-let match guards stabilized in that release); prebuilt CLI binaries do
+not need Rust for installation.
+
 ### Changed — the install docs and the Homebrew source say 0.17.0 is out (2026-12-26)
 
 - **`packaging/homebrew/mz.rb`:** version 0.17.0 and its SHA256SUMS, matching mzizi-dev/homebrew-tap.

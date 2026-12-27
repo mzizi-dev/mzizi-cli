@@ -891,9 +891,9 @@ dependencies = [
 
 [[package]]
 name = "mzizi-lang-compiler"
-version = "0.22.0"
+version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "21b34c104450080819c0978506e668c90a744fdc4cb4e65e707f3c7998e4e293"
+checksum = "402eeb0dac40ae48f09d188d616bf1ed571c960f495bc085ba593c06a84c6e10"
 
 [[package]]
 name = "num"
