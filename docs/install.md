@@ -7,11 +7,12 @@ The CLI is one Rust binary, `mz`. Pick whichever route suits you; they all end i
 | npm, one shot | `npx @nyuchi/mzizi-cli add button`                                                       | Node 18+   |
 | npm, global   | `npm i -g @nyuchi/mzizi-cli`, then `mz --help`                                           | Node 18+   |
 | pnpm          | `pnpm dlx @nyuchi/mzizi-cli --version`                                                   | Node 18+   |
-| cargo         | `cargo install mzizi-cli`                                                                | Rust 1.89+ |
+| cargo         | `cargo install mzizi-cli`                                                                | Rust 1.95+ |
 | script        | `curl -fsSL https://raw.githubusercontent.com/mzizi-dev/mzizi-cli/main/install.sh \| sh` | curl       |
 | Homebrew      | `brew install mzizi-dev/tap/mz`                                                          | Homebrew   |
 
-The latest release is 0.17.0 (26 December 2026).
+The latest release is 0.17.0 (26 December 2026), which supports Rust 1.89.
+Source builds with compiler 0.33.0 require Rust 1.95 or later.
 
 ## npm
 
