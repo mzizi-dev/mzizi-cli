@@ -4,6 +4,12 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — prepare CLI 0.18.0 and qualify Wave 1 release binaries (#37)
+
+- Bump the Cargo crate, lockfile and npm launcher to 0.18.0 for the compiler 0.33.0 module integration.
+- Check and run a two-file program with each release binary and with the published npm and Cargo installations; require `42` and reject a private import. Existing floor and launcher tests remain.
+- No project-wide `fix` or `contract`, typed Rust interop, or M2 qualification is implied. Publication still requires the release tag and successful release workflow.
+
 ### Added — module project command integration (#34)
 
 Use published compiler 0.33.0 for the first flat local module project slice.
