@@ -109,6 +109,9 @@ jobs:
           set -euo pipefail
           out=$("target/${{ matrix.target }}/release/mz${{ matrix.ext }}" --version)
           [ "$out" = "$VERSION" ] || { echo "::error::mz --version printed '$out'"; exit 1; }
+      - name: Qualify Wave 1 module support
+        shell: bash
+        run: bash scripts/smoke-wave1.sh "target/${{ matrix.target }}/release/mz${{ matrix.ext }}"
       - name: Name the asset
         shell: bash
         run: |
@@ -306,6 +309,12 @@ jobs:
         with:
           package-manager-cache: false
           node-version: "22"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
       # npm can take a minute to serve a version it just accepted, so retry the install.
       - name: npm install the published package, run mz
         env:
@@ -313,6 +322,7 @@ jobs:
         # Installing the published package outside a lockfile is the point of this test.
         run: | # zizmor: ignore[adhoc-packages]
           set -euo pipefail
+          smoke_script="$PWD/scripts/smoke-wave1.sh"
           dir=$(mktemp -d)
           cd "$dir"
           npm init -y >/dev/null
@@ -335,6 +345,7 @@ jobs:
           printf '.card { padding-left: 4px; }\n' > bad/bad.css
           npx --no-install mz floor ok
           if npx --no-install mz floor bad; then echo "::error::mz floor passed a file below the floor"; exit 1; fi
+          bash "$smoke_script" npx --no-install mz
           echo "npm smoke test passed on ${RUNNER_OS}"
 
   smoke-cargo:
@@ -344,6 +355,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
@@ -359,3 +373,4 @@ jobs:
           done
           out=$(mz --version)
           [ "$out" = "$VERSION" ] || { echo "::error::mz --version printed '$out', expected $VERSION"; exit 1; }
+          bash scripts/smoke-wave1.sh mz

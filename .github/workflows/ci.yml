@@ -45,6 +45,12 @@ jobs:
       - name: cargo test
         run: cargo test --locked
 
+      - name: Smoke the command with a two-file module
+        shell: bash
+        run: |
+          cargo build --locked --bin mz
+          bash scripts/smoke-wave1.sh "target/debug/mz${{ runner.os == 'Windows' && '.exe' || '' }}"
+
   # The npm launcher is a plain Node shim with no dependencies; its tests run on the
   # Node the runner ships.
   npm-shim:
