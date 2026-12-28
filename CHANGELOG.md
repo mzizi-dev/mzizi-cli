@@ -4,6 +4,11 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — the install docs and the Homebrew source say 0.18.0 is out (2026-12-28, #37)
+
+- **`packaging/homebrew/mz.rb`:** version 0.18.0 and its SHA256SUMS. The published copy in mzizi-dev/homebrew-tap needs the same change.
+- **README and `docs/install.md`:** the latest release is 0.18.0.
+
 ### Security — resolve updated RustSec advisory (#39)
 
 - Resolve `zbus` 6.9.0 and its Cargo-selected transitive dependencies for RUSTSEC-2026-0724; replace yanked `pin-project-lite` 0.2.18 with 0.2.19.

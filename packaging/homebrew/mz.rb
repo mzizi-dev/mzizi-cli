@@ -1,11 +1,11 @@
-# Homebrew formula for the Mzizi CLI, with the sha256 values of the v0.17.0 release (from its
+# Homebrew formula for the Mzizi CLI, with the sha256 values of the v0.18.0 release (from its
 # SHA256SUMS). The published copy is mzizi-dev/homebrew-tap, Formula/mz.rb; this one is its source
 # of truth in this repo. Each release changes `version` and the four sha256 values (copy them from
 # that release's SHA256SUMS). `brew audit --strict` must pass before it ships.
 class Mz < Formula
   desc "The Mzizi CLI: add registry components, check the Bundu floor, plan with fundi"
   homepage "https://mzizi.dev"
-  version "0.17.0"
+  version "0.18.0"
   license "Apache-2.0"
 
   base = "https://github.com/mzizi-dev/mzizi-cli/releases/download/v#{version}"
@@ -13,22 +13,22 @@ class Mz < Formula
   on_macos do
     on_arm do
       url "#{base}/mz-aarch64-apple-darwin"
-      sha256 "cd795e2687305ef8e0d3ed830f1e7596db27dd20527946aaf38736c9752253f1"
+      sha256 "3c0202035175d6988a94dfedfefed57312c3ba19bdfe763f6415204811f7317f"
     end
     on_intel do
       url "#{base}/mz-x86_64-apple-darwin"
-      sha256 "0202f217064457db4dcc46be61ab52a73d914c28a1741b66c9d3b19b9d567c51"
+      sha256 "75d78579d731d2bc4ebfdaa44ec7981cab00aa74e01eb39f7b6fb63ffac9dddf"
     end
   end
 
   on_linux do
     on_arm do
       url "#{base}/mz-aarch64-unknown-linux-gnu"
-      sha256 "990fcf3369d895fc9ee620bf7f06e0b65842bf576003e467092dbf9e1789cb34"
+      sha256 "bb6b4fcd1230d09b9304bf42f82e75636f52593cd4905217cdfa22b88fe39567"
     end
     on_intel do
       url "#{base}/mz-x86_64-unknown-linux-gnu"
-      sha256 "d6de6d5753a2fa74b1d2c5d0b0a5be2ef57052548dce7762f68689b5b6284125"
+      sha256 "2046ec56c5f7e32fcdd374408933d903fb3048b989182bf9f53ead686e87eaf7"
     end
   end
 
