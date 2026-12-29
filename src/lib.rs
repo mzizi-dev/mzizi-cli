@@ -1,12 +1,14 @@
-//! The Mzizi CLI: `mz add`, the Bundu floor check, `explore`, and the fundi plan agent.
+//! The Mzizi CLI: `mz add`, the Bundu floor check, chaos runs, `explore`, and the fundi
+//! plan agent.
 //!
 //! One binary, `mz`. `mzizi` and `fundi` (the TypeScript CLI's old bin names) are the
-//! same program under their old names. Everything here is a port of
-//! `@nyuchi/mzizi-cli` 0.13.0 with no behaviour change; the TypeScript source is the
-//! specification and each Rust test names the vitest case it replaces.
+//! same program under their old names. `add`, `floor` and `fundi` are ports of
+//! `@nyuchi/mzizi-cli` 0.13.0, and each of their Rust tests names the vitest case it
+//! replaces; `chaos` was written here.
 #![forbid(unsafe_code)]
 
 pub mod add;
+pub mod chaos;
 pub mod cli;
 pub mod floor;
 pub mod fundi;

@@ -456,3 +456,103 @@ fn the_http_transport_reaches_a_local_server_through_the_base_override() {
             .contains("2 registry item(s), 1 pulled in as dependencies")
     );
 }
+
+// `mz add resilience | chaos | harness`: one word, the project's own language.
+
+fn lib_item(name: &str) -> (String, (u16, String)) {
+    let doc = serde_json::json!({
+        "name": name, "type": "registry:lib",
+        "files": [{"path": format!("components/registry/n2-primitives/{name}.ts"),
+                   "type": "registry:lib", "target": format!("lib/{name}.ts"), "content": "// ts"}]
+    });
+    (
+        format!("https://api.mzizi.dev/v1/ui/{name}"),
+        (200, doc.to_string()),
+    )
+}
+
+#[test]
+fn resilience_in_a_rust_project_is_the_crate_with_what_it_brings_in() {
+    let d = project(&[("Cargo.toml", "")]);
+    let mut f = Fixtures::only();
+    f.extra.insert(
+        "https://crates.io/api/v1/crates/mzizi-resilience".into(),
+        (
+            200,
+            r#"{"crate":{"max_stable_version":"0.27.0"},"versions":[{"num":"0.27.0","features":{}}]}"#.into(),
+        ),
+    );
+    f.extra.insert(
+        "https://crates.io/api/v1/crates/mzizi-resilience/0.27.0/dependencies".into(),
+        (200, r#"{"dependencies":[]}"#.into()),
+    );
+    let r = run_with(&f, d.path(), &["resilience"]);
+    r.result.unwrap();
+    for part in [
+        "cargo add mzizi-resilience",
+        "mzizi-resilience 0.27.0",
+        "brings in: nothing else",
+        "https://docs.rs/mzizi-resilience/0.27.0",
+        "Breaker::new",
+    ] {
+        assert!(r.out.contains(part), "{part}: {}", r.out);
+    }
+}
+
+#[test]
+fn resilience_in_a_typescript_or_astro_project_is_the_plain_typescript_items() {
+    let six = [
+        "timeout",
+        "retry",
+        "circuit-breaker",
+        "bulkhead",
+        "rate-limiter",
+        "fallback-chain",
+    ];
+    for marker in [
+        ("components.json", "{}"),
+        ("astro.config.mjs", "export default {}"),
+    ] {
+        let d = project(&[marker]);
+        let mut f = Fixtures::only();
+        f.extra.extend(six.iter().map(|n| lib_item(n)));
+        run_with(&f, d.path(), &["resilience"]).result.unwrap();
+        for n in six {
+            assert!(d.path().join(format!("lib/{n}.ts")).exists(), "{n}");
+        }
+    }
+}
+
+#[test]
+fn chaos_writes_a_starting_plan_once_and_a_dry_run_writes_nothing() {
+    let d = project(&[("components.json", "{}")]);
+    let mut f = Fixtures::only();
+    f.extra.extend([lib_item("chaos")]);
+    let plan = d.path().join("chaos/plan.json");
+    let r = run_with(&f, d.path(), &["chaos", "--dry-run"]);
+    r.result.unwrap();
+    assert!(r.out.contains("Would write chaos/plan.json"), "{}", r.out);
+    assert!(!plan.exists() && !d.path().join("lib").exists());
+
+    run_with(&f, d.path(), &["chaos"]).result.unwrap();
+    assert!(d.path().join("lib/chaos.ts").exists());
+    std::fs::write(&plan, "MINE").unwrap();
+    // Even --overwrite, which is about registry files, leaves an edited plan alone.
+    let r = run_with(&f, d.path(), &["chaos", "--overwrite"]);
+    assert!(r.out.contains("left alone"), "{}", r.out);
+    assert_eq!(std::fs::read_to_string(&plan).unwrap(), "MINE");
+}
+
+#[test]
+fn a_kit_with_no_build_for_the_project_says_which_it_has() {
+    let d = project(&[("Package.swift", "")]);
+    let e = run_with(&Fixtures::only(), d.path(), &["resilience"])
+        .result
+        .unwrap_err();
+    assert!(e.contains("comes in 3 types (mzizi, tsx, astro)"), "{e}");
+    let d = project(&[("astro.config.mjs", "")]);
+    let e = run_with(&Fixtures::only(), d.path(), &["harness"])
+        .result
+        .unwrap_err();
+    assert!(e.contains("harness comes in 2 types (mzizi, tsx)"), "{e}");
+}

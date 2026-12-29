@@ -15,12 +15,12 @@ Tests: `tests/fundi_unit.rs`, `tests/fundi_cli.rs` (84 tests, no live network, n
   never verified, as before). No async runtime, no OpenSSL.
 - **Skills are embedded, not fetched.** The TS CLI read the `@nyuchi/mzizi-skills` npm package.
   A Rust binary has no `node_modules`, and `plan` without a key is documented as offline, so the
-  binary embeds a snapshot: `skills/<name>/SKILL.md` (12 skills, 334 KB, from skills 0.33.0) plus a
+  binary embeds a snapshot: `skills/<name>/SKILL.md` (12 skills, from the version `skills/index.json` names) plus a
   generated `src/fundi/skills_data.rs` of `include_str!`s. `scripts/refresh-skills.sh [path]`
   regenerates both; nothing is edited by hand. Fetching `api.mzizi.dev/v1/skills` at run time was
   rejected for `plan` (it would add a network dependency to an offline command and let the corpus
   drift from the binary's prompts). The two hard-coded fallback skills are kept for an empty corpus.
-  A freshness check against npm/the API belongs in this repo's CI (not built here).
+  The release workflow refuses to publish while the embedded skills are older than npm's.
 - **Naming (owner decision).** Binary `mz`. `MZ_MCP_URL`, `MZ_MODEL`, `MZ_AUTH_TOKEN`; the old
   `MZIZI_MCP_URL`, `MZIZI_MODEL`, `MZIZI_AUTH_TOKEN` still work and print one stderr line
   (`warning: MZIZI_MODEL is deprecated, use MZ_MODEL`). `WORKOS_ACCESS_TOKEN`, `ANTHROPIC_API_KEY`
@@ -57,7 +57,8 @@ Tests: `tests/fundi_unit.rs`, `tests/fundi_cli.rs` (84 tests, no live network, n
 ## Not ported / not verified
 
 - Nothing in the fundi surface is left out. The public SDK entry `createFundi()` (library use) is
-  not re-exported as a Rust API contract; `FundiClient` is public in the crate but unstable.
+  not re-exported as a Rust API contract; `FundiClient` is public in the crate but unstable. JavaScript
+  users run the binary or the MCP server instead; there is no TypeScript shim.
 - Not run against the live Anthropic API, `mcp.mzizi.dev` or a real keychain in tests. The OS
   keychain path is exercised only through a fake; `OsKeychain` compiles on macOS here and is
   otherwise untested.

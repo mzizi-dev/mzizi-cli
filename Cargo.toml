@@ -1,9 +1,9 @@
 [package]
 name = "mzizi-cli"
-version = "0.18.0"
+version = "0.19.0"
 edition = "2024"
 rust-version = "1.95"
-description = "The Mzizi CLI: `mzizi add` installs registry components from api.mzizi.dev, plus check, explore and the fundi plan agent."
+description = "The Mzizi CLI: `mz add` installs registry components from api.mzizi.dev, plus the Bundu floor check, seeded chaos runs, the Mzizi language and the fundi plan agent."
 license = "Apache-2.0"
 repository = "https://github.com/mzizi-dev/mzizi-cli"
 homepage = "https://mzizi.dev"
@@ -45,6 +45,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 zeroize = "1"
 url = "2"
+mzizi-chaos-engine = "0.27"
 
 # The OS keychain, per platform. macOS and Windows: `keyring` 3. Linux: the Secret Service
 # (GNOME Keyring, KeePassXC, KWallet) over D-Bus through `secret-service` 6 (zbus 6, pure

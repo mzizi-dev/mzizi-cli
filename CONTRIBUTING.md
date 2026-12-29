@@ -14,8 +14,8 @@ node --test npm/test/
 
 Rules specific to this repo:
 
-- Behaviour parity with `@nyuchi/mzizi-cli` 0.13.0 is the contract until the port is
-  declared done. A change to behaviour is a separate pull request from the port.
+- The port of the TypeScript CLI (0.13.0) is done. A change to what a command prints or exits
+  with is a change to its interface: say so in the changelog.
 - No live network in tests. Record the response once under `tests/fixtures/recorded/`.
 - No OpenSSL, no JavaScript runtime in the Rust binary; TLS is rustls.
 - Every GitHub Action is pinned to a full commit SHA with the version in a comment.

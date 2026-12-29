@@ -4,6 +4,19 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### 0.19.0 — chaos runs, whole libraries in one word, and what a crate brings with it
+
+Refs mzizi-dev/agent-tools#285, mzizi-dev/agent-tools#411, mzizi-dev/agent-tools#283. Closes #1, #3.
+
+- **Added: `mz chaos run <plan.json> --target <url|command>`.** It stands in for a service's dependency and answers late, with a 5xx, or not at all, from a seeded plan (`mzizi-chaos-engine` 0.27). A URL target must answer every request within the deadline, fail closed with an RFC 9457 problem document and serve again when the faults stop; a command target decides by its exit status, with the address in `MZ_CHAOS_URL`. Exit 0 the rules held, 1 a rule broke, 2 the run proved nothing. Production, and an environment nobody named, is refused with no override. `--json`, `--seed`, `--requests`, `--listen` and `--upstream`.
+- **Added: `mz add resilience`, `mz add chaos` and `mz add harness`.** A Rust project gets the crate's `cargo add` line with a short example; a TypeScript or Astro project gets the registry's TypeScript items (`harness` is React only). `mz add chaos` also writes `chaos/plan.json`, once. There is no Python build to install yet: that package is not on PyPI.
+- **Changed: `mz add` says what a crate brings in.** After the `cargo add` line it prints the crate's newest version, its dependencies, its features and its docs.rs page, read from crates.io.
+- **Changed: skills 0.38.0 are embedded** (from 0.33.0), so `mz plan` and `mz chat` know the language as it is at v0.35.0. The planner also proposes resilience and a chaos plan for a project that calls a dependency and has neither. A real release now stops when the embedded skills are older than npm's.
+- **Changed: `mz --help` names the language commands.** It said they had not arrived.
+- **`mz floor` keeps its thresholds.** Its table is regenerated from registry 4.84.0 and no value in it changed.
+- **Docs:** both READMEs open with `mz add` and link docs.mzizi.dev/toolchain/cli.
+- **Version:** 0.18.0 to 0.19.0 in `Cargo.toml`, `Cargo.lock` and `npm/package.json`. Minor release; it ships when the `v0.19.0` tag is pushed.
+
 ### Changed — the install docs and the Homebrew source say 0.18.0 is out (2026-12-28, #37)
 
 - **`packaging/homebrew/mz.rb`:** version 0.18.0 and its SHA256SUMS. The published copy in mzizi-dev/homebrew-tap needs the same change.

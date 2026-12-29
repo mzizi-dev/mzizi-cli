@@ -1,19 +1,45 @@
 # mz
 
-The Mzizi CLI, in Rust. One binary, `mz`: `mz add` installs registry components and
-their dependencies from api.mzizi.dev, `mz floor` enforces the Bundu spacing floor,
-`mz explore` snapshots a project, and `mz plan` / `mz chat` are the fundi architecture
-agent. Apache-2.0. A Bundu Foundation project.
+The Mzizi CLI, in Rust. One binary, `mz`. Start with a component:
 
-> **Status: released.** `mz` is on npm as `@nyuchi/mzizi-cli` and on crates.io as `mzizi-cli`. It replaced the
-> TypeScript `@nyuchi/mzizi-cli` (`mzizi-dev/agent-tools`, `mzizi-cli/`, 0.13.0).
+```sh
+npx @nyuchi/mzizi-cli add button    # one shot, no install
+mz add button                       # once it is installed
+```
 
-- `mz add`, `mz floor` (the TypeScript `mzizi check`), `mz explore`, `mz plan`, `mz chat`,
-  `mz login`, `mz logout`, `mz whoami`: ported from the TypeScript CLI 0.13.0. Parity notes
-  and the test maps are in `docs/porting/add.md`, `floor.md` and `fundi.md`.
-- `mz check`, `fix`, `contract`, `outline`, `hash`, `ir`, `build`, `run`, `harness`: the
-  language commands, moved here from the compiler's `main.rs` with history
-  (`docs/porting/lang.md`); the compiler stays in mzizi-dev/mzizi as a library.
+`mz add` reads the Mzizi registry at api.mzizi.dev, works out what your project is (Rust, React,
+Astro, Swift or Kotlin) and installs the component with everything it depends on. No account and no
+API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.dev/toolchain/cli).**
+
+| Command                                                                           | What it does                                                                             |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `mz add <name...>`                                                                | Installs registry components, or the `resilience`, `chaos` or `harness` library          |
+| `mz floor [path...]`                                                              | Checks your source against the Bundu spacing floor                                       |
+| `mz chaos run <plan.json>`                                                        | Breaks a service's dependency on purpose, from a seed, and says whether the service held |
+| `mz check`, `fix`, `contract`, `outline`, `hash`, `ir`, `build`, `run`, `harness` | The Mzizi language, on `.mz` files                                                       |
+| `mz explore`, `plan`, `chat`                                                      | The fundi architecture agent                                                             |
+
+`mz <command> --help` describes each one. This repository is public, Apache-2.0, and a Bundu
+Foundation project. `mz` is on npm as `@nyuchi/mzizi-cli` and on crates.io as `mzizi-cli`.
+
+## Chaos runs
+
+`mz chaos run` puts itself where one of your service's dependencies would be, and answers late, with
+a 5xx, or not at all, as a seeded plan says. Your service passes when every answer comes in time,
+every error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem document, and it serves
+again once the faults stop.
+
+```sh
+mz add chaos          # the fault library for your language, and chaos/plan.json
+# point your service's dependency at http://127.0.0.1:4010 (the plan's `listen`), start it, then:
+ENVIRONMENT=ci mz chaos run chaos/plan.json --target http://localhost:8787/
+# or let your own tests decide; they find the dependency's address in MZ_CHAOS_URL:
+ENVIRONMENT=ci mz chaos run chaos/plan.json --target "npm test"
+```
+
+The nth call to the dependency gets the nth fault, so the same seed gives the same run. It exits 0
+when the rules held, 1 when one broke and 2 when the run proved nothing, such as a service that
+never called the dependency. It refuses to run in production, and no flag changes that.
 
 ## Names
 
@@ -37,7 +63,8 @@ cargo test
 ```
 
 Tests never touch the network: registry and MCP responses are recorded fixtures served
-from a local socket. `docs/porting/` maps every TypeScript test to its Rust replacement.
+from a local socket. The TypeScript CLI this replaced (0.13.0) is gone from its old repository;
+`docs/porting/` maps each of its tests to the Rust one, with the parity results.
 
 ## Contributing and security
 
