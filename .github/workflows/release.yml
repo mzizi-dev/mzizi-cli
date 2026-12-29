@@ -78,7 +78,11 @@ jobs:
           set -euo pipefail
           embedded=$(node -p "require('./skills/index.json').version")
           newest=$(npm view @nyuchi/mzizi-skills version)
-          [ "$embedded" = "$newest" ] || { echo "::error::skills $embedded are embedded but npm has $newest; run scripts/refresh-skills.sh, bump the version and tag that"; exit 1; }
+          if [ "$embedded" != "$newest" ]; then
+            echo "::error::skills $embedded are embedded but npm has $newest."
+            echo "Run scripts/refresh-skills.sh, bump the version and tag that."
+            exit 1
+          fi
 
   build:
     name: Build ${{ matrix.target }}
