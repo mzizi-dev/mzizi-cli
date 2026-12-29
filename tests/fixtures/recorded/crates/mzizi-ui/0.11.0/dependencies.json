@@ -1,0 +1,81 @@
+{
+  "dependencies": [
+    {
+      "id": 44553457,
+      "version_id": 3883421,
+      "crate_id": "dioxus",
+      "req": "^0.7",
+      "optional": false,
+      "default_features": false,
+      "features": [
+        "macro",
+        "signals",
+        "hooks",
+        "html"
+      ],
+      "target": null,
+      "kind": "normal",
+      "downloads": 0
+    },
+    {
+      "id": 44553460,
+      "version_id": 3883421,
+      "crate_id": "dioxus-ssr",
+      "req": "^0.7",
+      "optional": false,
+      "default_features": true,
+      "features": [],
+      "target": null,
+      "kind": "dev",
+      "downloads": 0
+    },
+    {
+      "id": 44553462,
+      "version_id": 3883421,
+      "crate_id": "js-sys",
+      "req": "^0.3",
+      "optional": false,
+      "default_features": true,
+      "features": [],
+      "target": "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))",
+      "kind": "normal",
+      "downloads": 0
+    },
+    {
+      "id": 44553458,
+      "version_id": 3883421,
+      "crate_id": "mzizi-tokens",
+      "req": "^0.11.0",
+      "optional": false,
+      "default_features": true,
+      "features": [],
+      "target": null,
+      "kind": "normal",
+      "downloads": 0
+    },
+    {
+      "id": 44553459,
+      "version_id": 3883421,
+      "crate_id": "qrcode",
+      "req": "^0.14",
+      "optional": false,
+      "default_features": false,
+      "features": [],
+      "target": null,
+      "kind": "normal",
+      "downloads": 0
+    },
+    {
+      "id": 44553461,
+      "version_id": 3883421,
+      "crate_id": "serde_json",
+      "req": "^1",
+      "optional": false,
+      "default_features": true,
+      "features": [],
+      "target": null,
+      "kind": "dev",
+      "downloads": 0
+    }
+  ]
+}

@@ -2,9 +2,9 @@
 //! (`--type=v`, `--exclude dir`, unknown `--x` as bare flags) and its exact error
 //! strings are the parity target, and a derive parser would change both.
 
-use crate::{CliError, Io, Result, VERSION, add, floor, fundi};
+use crate::{CliError, Io, Result, VERSION, add, chaos, floor, fundi};
 
-/// The `--help` text, byte for byte the TypeScript CLI's.
+/// The `--help` text.
 pub const HELP: &str = include_str!("help.txt");
 
 /// Run one invocation. `argv` excludes the program name.
@@ -32,6 +32,7 @@ pub fn run(argv: &[String], io: &mut Io<'_>) -> Result<()> {
         "check" if matches!(io.env.get("MZ_INVOKED_AS"), Some("mzizi" | "fundi")) => {
             floor::cmd_check(rest, io)?
         }
+        "chaos" => chaos::cmd_chaos(rest, io)?,
         "explore" => fundi::cmd_explore(rest, io)?,
         "plan" => fundi::cmd_plan(rest, io)?,
         "chat" => fundi::cmd_chat(rest, io)?,

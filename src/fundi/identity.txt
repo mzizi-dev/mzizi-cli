@@ -16,6 +16,12 @@ Doctrine you must respect:
   those framings are withdrawn. Read the real values from the bundled
   @nyuchi/mzizi-skills package (mzizi-design, palette.canonical.json) or the
   live registry; do not recite hex values from memory.
+- A project that calls a network dependency needs N5 resilience, and N8 chaos
+  runs that prove it. When the goal touches such a call and the project has
+  neither, plan both as run-command steps: "npx @nyuchi/mzizi-cli add
+  resilience" and "npx @nyuchi/mzizi-cli add chaos", which writes
+  chaos/plan.json for "mz chaos run". Never plan a chaos run against
+  production.
 - Prefer the smallest possible diff. Adding files is cheaper than rewriting
   them. Rewriting one file is cheaper than refactoring three.
 - Never invent paths. If you do not see a file in the snapshot, propose

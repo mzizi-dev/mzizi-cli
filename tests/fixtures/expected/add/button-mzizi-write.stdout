@@ -11,3 +11,7 @@ Wrote 0 file(s).
 
 Still to do — add the crate dependency:
   cargo add mzizi-ui
+
+mzizi-ui 0.11.0
+  brings in: dioxus ^0.7, js-sys ^0.3, mzizi-tokens ^0.11.0, qrcode ^0.14
+  how to use it: https://docs.rs/mzizi-ui/0.11.0

@@ -1,4 +1,4 @@
-mz — the Mzizi CLI: registry installs, the Bundu floor check and the fundi architecture agent
+mz — the Mzizi CLI: registry installs, the Bundu floor check, chaos runs, the language and the fundi architecture agent
 
 The agent reads the Mzizi design system (its skills + the live registry MCP) and
 helps you explore a project and plan the minimal edits to align it.
@@ -16,10 +16,17 @@ COMMANDS
                            registry serves: Mzizi first, TypeScript second,
                            native (Swift, Kotlin) where they exist. No API key
                            and no sign-in — the component registry is public.
+                           `add resilience`, `add chaos` and `add harness`
+                           install that library for the project's language.
   floor [path...]          Enforce the Bundu spacing floor (14px inset, 7px
                            gaps, 1.5 leading) on CSS, TSX and the other files
                            that carry classes or styles. Offline, no sign-in.
                            Exits non-zero when anything is below the floor.
+  chaos run <plan.json>    Run a seeded fault plan against a service or a test
+                           command, and say whether it kept serving, failed
+                           closed with an RFC 9457 error and recovered. The
+                           same seed gives the same faults. Never runs in
+                           production. `mz add chaos` writes a first plan.
   explore                  Inspect the current project and print its snapshot
                            (offline — no API key, no auth needed).
   plan <goal...>           Plan the minimal Mzizi-aligned edits for <goal>.
@@ -61,6 +68,21 @@ OPTIONS FOR `floor`
   is required). mzizi-spacing-exempt-file: <reason> in the first 20 lines
   excuses a file.
 
+OPTIONS FOR `chaos`
+  --target <url|command>   Required. A URL: mz sends it the plan's requests. A
+                           command: mz runs it and its exit status decides.
+                           Either way the thing under test must send its
+                           dependency's calls to mz, which misbehaves on
+                           purpose: MZ_CHAOS_URL holds the address for a
+                           command, `listen` in the plan fixes it for a service.
+  --upstream <url>         The real dependency. Without one mz answers 200 {}.
+  --listen <host:port>     Where mz listens for the dependency's calls.
+  --seed <n>               Use this seed instead of the plan's.
+  --requests <n>           Send this many requests instead of the plan's.
+  --json                   Print one machine-readable JSON report on stdout.
+  Needs ENVIRONMENT (or NODE_ENV) set to test, ci, development, dev or staging.
+  Exits 0 when every rule held, 1 when one broke, 2 when the run proved nothing.
+
 ENVIRONMENT
   ANTHROPIC_API_KEY        Optional. Like tsc or a linter, fundi assumes it is
                            usually run BY a coding agent that already has its
@@ -76,10 +98,10 @@ ENVIRONMENT
   WORKOS_ACCESS_TOKEN      Console token for the Fundi tools (or use `login`).
                            Nothing else needs it.
 
-NOTE
-  `mz check` belongs to the language compiler (mzizi-dev/mzizi) and arrives here
-  with it; the spacing-floor check is `mz floor`. Under the old names `mzizi`
-  and `fundi`, `check` still means `floor`.
+LANGUAGE
+  check, fix, contract, outline, hash, ir, build, run and harness work on .mz
+  files; `mz <command> --help` describes each. Under the old names `mzizi` and
+  `fundi`, `check` still means `floor`.
 
 EXAMPLES
   mz add button --type mzizi
@@ -90,6 +112,8 @@ EXAMPLES
   mz add address-input --dry-run
   mz floor src
   mz floor --json --exclude src/legacy > spacing.json
+  mz add resilience
+  ENVIRONMENT=ci mz chaos run chaos/plan.json --target "npm test"
   mz explore
   mz login --token "$WORKOS_ACCESS_TOKEN"
   mz whoami

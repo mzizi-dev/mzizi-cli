@@ -11,8 +11,8 @@ name: Release
 #   * A manual run (workflow_dispatch) is a dry run unless dry_run is turned off AND the run
 #     is on a tag. A dry run builds and stages and uploads the result as workflow artifacts;
 #     it publishes and releases nothing.
-#   * Nothing here has ever run for real. Publishing needs the owner's setup (see
-#     docs/install.md, "Release setup" and "Locking the release down").
+#   * The skills the binary embeds must be npm's newest, or a real release stops here.
+#   * Publishing needs the owner's setup (docs/install.md, "Locking the release down").
 #
 # npm auth is trusted publishing (OIDC): no NPM_TOKEN. The one npm package,
 # @nyuchi/mzizi-cli, needs this repository and this workflow file registered as its trusted
@@ -70,6 +70,19 @@ jobs:
           echo "version=$cargo_v" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "version $cargo_v, publish=$publish"
+      # `mz plan` and `mz chat` read the skills built into the binary, so a release with old ones
+      # teaches old rules until the next release (scripts/refresh-skills.sh).
+      - name: The embedded skills are the newest published
+        if: ${{ steps.v.outputs.publish == 'true' }}
+        run: |
+          set -euo pipefail
+          embedded=$(node -p "require('./skills/index.json').version")
+          newest=$(npm view @nyuchi/mzizi-skills version)
+          if [ "$embedded" != "$newest" ]; then
+            echo "::error::skills $embedded are embedded but npm has $newest."
+            echo "Run scripts/refresh-skills.sh, bump the version and tag that."
+            exit 1
+          fi
 
   build:
     name: Build ${{ matrix.target }}

@@ -412,19 +412,87 @@ pub fn item_url_for(name: &str, target: Target) -> String {
     registry_item_url(name, target)
 }
 
-/// Does the crate a `registry:rust` document declares actually exist on crates.io? Asked live,
-/// never hard-coded. `None` means crates.io could not be reached: unknown is not missing.
-pub fn crate_exists(fetch: &dyn Fetch, name: &str) -> Option<bool> {
-    let url = format!(
+/// What crates.io says about a crate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CrateLookup {
+    /// crates.io answered 404: the crate was never published.
+    Missing,
+    /// crates.io could not be reached: unknown is not missing.
+    Unknown,
+    /// It is there.
+    Found(CrateInfo),
+}
+
+/// The parts of a crates.io crate worth telling someone who is about to add it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CrateInfo {
+    /// The newest stable version, when the answer carries one.
+    pub version: Option<String>,
+    /// Its features, `default` left out.
+    pub features: Vec<String>,
+    /// What it brings in: `dioxus ^0.7`. `None` when crates.io did not say.
+    pub dependencies: Option<Vec<String>>,
+}
+
+const CRATES_UA: &str = "mzizi-cli (+https://mzizi.dev; support@bundu.org)";
+
+/// Ask crates.io about a crate. Asked live, never hard-coded.
+pub fn crate_lookup(fetch: &dyn Fetch, name: &str) -> CrateLookup {
+    let base = format!(
         "https://crates.io/api/v1/crates/{}",
         super::target::encode_uri_component(name)
     );
-    let ua = "mzizi-cli (+https://mzizi.dev; support@bundu.org)";
-    match fetch.get(&url, ua, Duration::from_secs(15)) {
-        Ok(r) if r.status == 404 => Some(false),
-        Ok(r) if (200..300).contains(&r.status) => Some(true),
+    let get = |url: &str| fetch.get(url, CRATES_UA, Duration::from_secs(15));
+    let body = match get(&base) {
+        Ok(r) if r.status == 404 => return CrateLookup::Missing,
+        Ok(r) if (200..300).contains(&r.status) => r.body,
+        _ => return CrateLookup::Unknown,
+    };
+    let doc: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let text = |v: &serde_json::Value| v.as_str().map(str::to_string);
+    let version =
+        text(&doc["crate"]["max_stable_version"]).or_else(|| text(&doc["crate"]["max_version"]));
+    let Some(v) = version.clone() else {
+        return CrateLookup::Found(CrateInfo::default());
+    };
+    let features = doc["versions"]
+        .as_array()
+        .and_then(|vs| vs.iter().find(|x| x["num"].as_str() == Some(&v)))
+        .and_then(|x| x["features"].as_object())
+        .map(|f| f.keys().filter(|k| *k != "default").cloned().collect())
+        .unwrap_or_default();
+    let dependencies = match get(&format!(
+        "{base}/{}/dependencies",
+        super::target::encode_uri_component(&v)
+    )) {
+        Ok(r) if (200..300).contains(&r.status) => {
+            serde_json::from_str::<serde_json::Value>(&r.body)
+                .ok()
+                .and_then(|d| {
+                    let mut names: Vec<String> = d["dependencies"]
+                        .as_array()?
+                        .iter()
+                        .filter(|x| x["kind"].as_str() == Some("normal") && x["optional"] != true)
+                        .filter_map(|x| {
+                            Some(format!(
+                                "{} {}",
+                                x["crate_id"].as_str()?,
+                                x["req"].as_str()?
+                            ))
+                        })
+                        .collect();
+                    names.sort();
+                    names.dedup();
+                    Some(names)
+                })
+        }
         _ => None,
-    }
+    };
+    CrateLookup::Found(CrateInfo {
+        version,
+        features,
+        dependencies,
+    })
 }
 
 #[cfg(test)]
@@ -678,7 +746,7 @@ mod tests {
         );
     }
     #[test]
-    fn crate_exists_distinguishes_missing_from_unknown() {
+    fn crate_lookup_distinguishes_missing_from_unknown() {
         let mut f = FakeFetch::default();
         f.docs.insert(
             "https://crates.io/api/v1/crates/there".into(),
@@ -688,8 +756,42 @@ mod tests {
             "https://crates.io/api/v1/crates/flaky".into(),
             (503, "".into()),
         );
-        assert_eq!(crate_exists(&f, "there"), Some(true));
-        assert_eq!(crate_exists(&f, "gone"), Some(false));
-        assert_eq!(crate_exists(&f, "flaky"), None);
+        assert_eq!(
+            crate_lookup(&f, "there"),
+            CrateLookup::Found(CrateInfo::default())
+        );
+        assert_eq!(crate_lookup(&f, "gone"), CrateLookup::Missing);
+        assert_eq!(crate_lookup(&f, "flaky"), CrateLookup::Unknown);
+    }
+    #[test]
+    fn crate_lookup_reads_the_newest_stable_version() {
+        let mut f = FakeFetch::default();
+        f.docs.insert(
+            "https://crates.io/api/v1/crates/a".into(),
+            (
+                200,
+                r#"{"crate":{"max_version":"2.0.0-rc.1","max_stable_version":"1.4.0"},
+                    "versions":[{"num":"2.0.0-rc.1","features":{"next":[]}},
+                                {"num":"1.4.0","features":{"default":["ui"],"ui":[]}}]}"#
+                    .into(),
+            ),
+        );
+        f.docs.insert(
+            "https://crates.io/api/v1/crates/a/1.4.0/dependencies".into(),
+            (
+                200,
+                r#"{"dependencies":[
+                    {"crate_id":"url","req":"^2","kind":"normal","optional":false},
+                    {"crate_id":"serde_json","req":"^1","kind":"dev","optional":false},
+                    {"crate_id":"b","req":"^3","kind":"normal","optional":true}]}"#
+                    .into(),
+            ),
+        );
+        let CrateLookup::Found(i) = crate_lookup(&f, "a") else {
+            panic!("not found")
+        };
+        assert_eq!(i.version.as_deref(), Some("1.4.0"));
+        assert_eq!(i.features, ["ui"]);
+        assert_eq!(i.dependencies, Some(vec!["url ^2".to_string()]));
     }
 }
