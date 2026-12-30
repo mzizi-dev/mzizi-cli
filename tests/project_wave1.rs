@@ -129,3 +129,42 @@ fn single_file_check_and_run_keep_existing_behavior() {
     assert!(run.status.success(), "{run:?}");
     assert_eq!(run.stdout, b"42\n");
 }
+
+#[test]
+fn released_compiler_preserves_diagnostic_spelling_and_project_repairs() {
+    let f = Fixture::new();
+    let source = "module lib\n record thing\n   public field x: int\n end\n fn bad\n   import missing\n   public let x = 1\n end fn bad\nend module lib\n";
+    f.write(
+        "entry.mz",
+        "program entry\n import lib\n fn main\n end fn main\nend program entry\n",
+    );
+    f.write("lib.mz", source);
+    let human = f.mz(&["check"], &f.path("entry.mz"));
+    assert_eq!(human.status.code(), Some(1));
+    let human = String::from_utf8(human.stdout).unwrap();
+    assert_eq!(human.matches("fix (Exact): \"\"").count(), 2, "{human}");
+    let agent = f.mz(&["check", "--agent"], &f.path("entry.mz"));
+    assert_eq!(agent.status.code(), Some(1));
+    let agent = String::from_utf8(agent.stdout).unwrap();
+    assert_eq!(
+        agent.matches("\"confidence\":\"exact\"").count(),
+        2,
+        "{agent}"
+    );
+    assert!(agent.contains("\"exact_fixable\":2"), "{agent}");
+    assert_eq!(fs::read_to_string(f.path("lib.mz")).unwrap(), source);
+    f.write("single.mz", "program single\n fn main\n print(parseInt(zzz) otherwise 0)\n end fn main\nend program single\n");
+    let diagnostics = f.mz(&["check", "--agent"], &f.path("single.mz"));
+    let agent = String::from_utf8(diagnostics.stdout).unwrap();
+    assert!(
+        agent.contains("MZ0962")
+            && agent.contains("MZ0707")
+            && agent.contains("parseInt")
+            && agent.contains("zzz.parse_int()"),
+        "{agent}"
+    );
+    f.write("single.mz", "program single\n fn main\n print(abs(-9223372036854775808))\n end fn main\nend program single\n");
+    let diagnostics = f.mz(&["check", "--agent"], &f.path("single.mz"));
+    let agent = String::from_utf8(diagnostics.stdout).unwrap();
+    assert!(agent.contains("(-9223372036854775808).abs()"), "{agent}");
+}

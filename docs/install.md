@@ -12,7 +12,7 @@ The CLI is one Rust binary, `mz`. Pick whichever route suits you; they all end i
 | Homebrew      | `brew install mzizi-dev/tap/mz`                                                          | Homebrew   |
 
 The latest release is 0.18.0 (28 December 2026).
-Source builds with compiler 0.33.0 require Rust 1.95 or later.
+Source builds with compiler 0.37.0 require Rust 1.95 or later.
 
 ## npm
 

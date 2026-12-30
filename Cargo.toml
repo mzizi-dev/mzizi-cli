@@ -1,6 +1,6 @@
 [package]
 name = "mzizi-cli"
-version = "0.19.0"
+version = "0.19.1"
 edition = "2024"
 rust-version = "1.95"
 description = "The Mzizi CLI: `mz add` installs registry components from api.mzizi.dev, plus the Bundu floor check, seeded chaos runs, the Mzizi language and the fundi plan agent."
@@ -33,7 +33,7 @@ path = "src/bin/fundi.rs"
 
 [dependencies]
 base64 = "0.23"
-mzizi-lang-compiler = { version = "0.33.0", default-features = false }
+mzizi-lang-compiler = { version = "=0.37.0", default-features = false }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = [
     "blocking",

@@ -46,9 +46,10 @@ which thing is which when you describe it:
   `mzizi-roots` skill. Supplying the benchmark's UI tasks is one of their jobs, not what
   they are.
 
-This skill describes `mzizi-dev/mzizi` `main` at `v0.35.0` (2026-12-28). The released `mz`
-0.18.0 carries compiler 0.33.0, which has every construct below; the two versions after it only
-improve diagnostics for programs with modules. Where this skill and the code disagree, **the code
+This skill describes `mzizi-dev/mzizi` `main` at `v0.37.0` (2026-12-29). The released `mz`
+0.19.0 carries compiler 0.33.0, which has every construct below. The source releases through v0.37.0 refine
+module and program diagnostics and correct documentation; these diagnostic fixes are not in
+the published compiler 0.33.0. Where this skill and the code disagree, **the code
 is the fact** (RFC-0003 §7.1): run `mz harness version` and `mz harness entry <name>` to ask the
 `mz` you have. Every complete example below passes `mz check` and, for a component or a service,
 `mz contract` at that version, and every program prints the output shown, except the two marked
@@ -884,7 +885,7 @@ Two real outputs, from pilot-2 candidates written by the 7B model and re-checked
 
 - A language change needs an RFC in `design/`. Take the next number not used on `main` or
   claimed by an open PR. RFC-0005 is reserved, and RFC-0018 (function values) is the highest on
-  `main` at `v0.35.0`; list `design/` rather than trusting this.
+  `main` at `v0.37.0`; list `design/` rather than trusting this.
 - A PR that adds or changes a language feature adds or updates its language-harness entry in
   `compiler/src/harness.rs` in the same PR: one entry in `FEATURES`, one `Code` per diagnostic
   code with a `trigger`, and tested examples. `cargo test --test harness` is the check.
