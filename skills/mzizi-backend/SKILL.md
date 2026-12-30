@@ -25,7 +25,7 @@ state today, and a skill that implied otherwise would mislead you:
   and is not on crates.io (do not add a crate of that name), so today the Worker writes its own few lines of adapter.
 - **The Mzizi language has one backend slice, and it serves nothing live.** A `service` with
   HTTP routes and handlers (`when`, `header`, `respond`) exists on the language's `main`
-  (RFC-0011; this skill describes `mzizi-dev/mzizi` `main` at `v0.35.0`, 2026-12-28). `mz check` checks it, `mz contract` runs it in
+  (RFC-0011; this skill describes `mzizi-dev/mzizi` `main` at `v0.37.0`, 2026-12-29). `mz check` checks it, `mz contract` runs it in
   process against its `example` and `ensure` clauses, and `mz build` lowers it to a local
   Rust + axum Cargo package that serves `127.0.0.1:$PORT`, or the address in `HOST`. That is all: no
   Workers or WebAssembly target, no container image, no deployment, no Workers bindings or storage,

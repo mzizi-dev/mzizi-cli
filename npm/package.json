@@ -1,6 +1,6 @@
 {
   "name": "@nyuchi/mzizi-cli",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "The Mzizi CLI. A launcher that runs the Rust `mz` binary (mz add, floor, chaos run, check, plan). Install with npx, npm i -g or pnpm dlx.",
   "homepage": "https://mzizi.dev",
   "bugs": {

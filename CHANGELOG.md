@@ -4,6 +4,12 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### 0.19.1 — compiler diagnostics and current embedded skills
+
+- Use the published Mzizi compiler 0.37.0 for project diagnostics, exact source repairs and integer lowering.
+- Refresh embedded Mzizi skills to 0.39.0.
+- Exercise the public CLI with the registry compiler, including human and agent diagnostic parity.
+
 ### 0.19.0 — chaos runs, whole libraries in one word, and what a crate brings with it
 
 Refs mzizi-dev/agent-tools#285, mzizi-dev/agent-tools#411, mzizi-dev/agent-tools#283. Closes #1, #3.
