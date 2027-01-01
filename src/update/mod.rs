@@ -2,6 +2,7 @@
 //! changes that bring them up to date. It shows them; `--write` makes them. A file a person has
 //! changed is named and left alone.
 
+mod crates;
 mod diff;
 mod tokens;
 
@@ -33,6 +34,8 @@ struct Data {
     through: String,
     /// File name to the fingerprint of every version a release had.
     past: HashMap<String, BTreeSet<String>>,
+    /// Where a part lands when that is not its own name, and the part.
+    installed: HashMap<String, String>,
     tokens: tokens::Themes,
     /// A token name that is gone, and the one to use.
     retired: BTreeMap<String, String>,
@@ -124,6 +127,11 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         flags.contains(&"--check"),
     );
     let root = io.cwd.clone();
+    if !is_project(&root) {
+        return fail(
+            "there is no project here: no package.json, Cargo.toml, Astro config or mz.lock. Run mz update in the project's own folder.",
+        );
+    }
     let fetch = Remember {
         inner: fetch,
         answers: Mutex::default(),
@@ -391,6 +399,32 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         }
     }
 
+    let (behind, unknown) = if whole {
+        crates::behind(&root, &fetch)
+    } else {
+        Default::default()
+    };
+    if !behind.is_empty() {
+        writeln!(
+            io.out,
+            "\nRust parts come from their crates, and these are old:"
+        )?;
+        for b in &behind {
+            writeln!(
+                io.out,
+                "  {} {} (newest {}):  {}",
+                b.name, b.here, b.newest, b.command
+            )?;
+        }
+    }
+    if !unknown.is_empty() {
+        let names: Vec<&str> = unknown.iter().map(String::as_str).collect();
+        writeln!(
+            io.out,
+            "\ncrates.io did not answer, so these were not compared: {}",
+            names.join(", ")
+        )?;
+    }
     // The sheet `mz` writes itself: its rules can change when no part does.
     let mut classes_old = false;
     for (target, at) in [(Target::Tsx, alias.as_str()), (Target::Astro, "")] {
@@ -416,10 +450,15 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         + new.len()
         + sheets.iter().map(|s| s.2.len()).sum::<usize>();
     if changes == 0 {
-        let rest = if by_hand.is_empty() && yours.is_empty() && unsure.is_empty() {
+        let rest = if by_hand.is_empty()
+            && yours.is_empty()
+            && unsure.is_empty()
+            && behind.is_empty()
+            && unknown.is_empty()
+        {
             "Everything here is Mzizi's newest."
         } else {
-            "Nothing else is old."
+            "Nothing else here is old."
         };
         writeln!(io.out, "\n{rest}")?;
     } else if write {
@@ -469,16 +508,26 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
             "\nNothing was written. `mz update --diff` shows each change, and `mz update --write` makes them."
         )?;
     }
-    if detect_target(&root).target == Some(Target::Mzizi) {
-        writeln!(
-            io.out,
-            "\nRust parts come from their crates: `cargo update` brings the newest."
-        )?;
-    }
-    if check && !write && changes + by_hand.len() > 0 {
+    if check && !write && changes + by_hand.len() + behind.len() + unknown.len() > 0 {
         return Err(CliError::CheckFailed);
     }
     Ok(())
+}
+
+/// True for a folder that holds a project, so that a CI job in the wrong one does not pass.
+fn is_project(root: &Path) -> bool {
+    [
+        "mz.lock",
+        "package.json",
+        "Cargo.toml",
+        "components.json",
+        "Package.swift",
+        "build.gradle",
+        "build.gradle.kts",
+    ]
+    .iter()
+    .any(|f| root.join(f).is_file())
+        || detect_target(root).target.is_some()
 }
 
 fn fail<T>(m: impl Into<String>) -> Result<T> {
@@ -544,13 +593,15 @@ fn find(root: &Path, alias: &str, lock: &Lock, data: &Data) -> Vec<Found> {
         if !astro && !react {
             continue;
         }
+        // The registry names the place without the project's own `src/`.
+        let place = path.strip_prefix(alias).unwrap_or(&path);
+        let place = place.strip_prefix("src/").unwrap_or(place);
         found.push(Found {
-            part: match (ext, stem) {
-                ("css", "tokens") => styles::TOKENS.into(),
-                ("css", "floor") => "mzizi-floor-styles".into(),
-                ("css", s) => format!("{s}-styles"),
-                (_, s) => s.into(),
-            },
+            part: data
+                .installed
+                .get(place)
+                .cloned()
+                .unwrap_or_else(|| stem.to_string()),
             path,
             target: if astro { Target::Astro } else { Target::Tsx },
         });

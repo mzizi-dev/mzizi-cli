@@ -11,6 +11,8 @@ Refs #44, mzizi-dev/mzizi-registry#976.
 - **`mz update`** lists the Mzizi parts, token values and styles in a project that are old, with the size of each change. `--diff` shows every line, `--write` makes the changes and `--check` fails a CI run.
 - **It keeps what a person changed.** A file is replaced only when it is exactly a version Mzizi released, by `mz.lock` or by the registry's record of every past version, so a project from before `mz.lock` is covered. Formatting does not count as a change.
 - **Old values** in a project's own stylesheet are replaced theme by theme, and a token the new values need comes along. A value Mzizi never had is left alone.
+- **Rust.** A Mzizi crate whose requirement stops short of the newest version, or whose `Cargo.lock` is behind, is named with the command that brings it.
+- **A folder with no project** is an error, so `--check` in the wrong folder does not pass.
 - **Banned styles**, token names that are gone and parts with a new name are listed for a person, with what to use instead.
 
 ### Added — whole sets by name, with their styles (2027-01-01)

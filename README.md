@@ -72,6 +72,8 @@ mz update --write    # change it
   of a card, are listed with what to use instead. So are token names that are gone and parts that
   have a new name. Those need a person, so `--write` leaves them.
 
+- **Rust crates.** An old `mzizi-*` crate in `Cargo.toml` is named with the `cargo` command to run.
+
 `mz update --check` exits non-zero when something is old, for CI. `mz update button` looks at one part.
 
 ## Chaos runs

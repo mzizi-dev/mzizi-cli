@@ -45,7 +45,8 @@ fn part(name: &str, target: &str, content: &str, deps: &[&str]) -> (String, Valu
 fn registry() -> Registry {
     let data = json!({
         "format": 1, "through": "5.0.0",
-        "past": {"card.tsx": [fingerprint(OLD.as_bytes())]},
+        "past": {"card.tsx": [fingerprint(OLD.as_bytes())], "index.tsx": [fingerprint(b"old icons")]},
+        "installed": {"lib/icons/index.tsx": "icons"},
         "tokens": {
             "light": {"--background": {"now": "#f3f2ee", "was": ["#faf9f5"]},
                       "--mineral-cobalt": {"now": "#0047ab", "was": []}},
@@ -62,6 +63,11 @@ fn registry() -> Registry {
             &[],
         ),
         part("card", "components/ui/card.tsx", NEW, &["edge"]),
+        part("icons", "lib/icons/index.tsx", "new icons", &[]),
+        (
+            "https://crates.io/api/v1/crates/mzizi-roots".to_string(),
+            json!({"crate": {"max_stable_version": "0.29.0"}, "versions": []}),
+        ),
         part("edge", "lib/edge.ts", "export const edge = ''", &[]),
     ]))
 }
@@ -205,5 +211,51 @@ fn a_name_that_is_not_here_and_an_unknown_flag_are_usage_errors() {
             .1
             .unwrap_err()
             .contains("--force")
+    );
+}
+
+#[test]
+fn a_part_that_lands_under_another_name_is_found() {
+    let d = project(&[
+        PACKAGE,
+        (
+            "tsconfig.json",
+            r#"{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}"#,
+        ),
+        ("src/lib/icons/index.tsx", "old icons"),
+        ("src/lib/other/index.tsx", "old icons"),
+    ]);
+    run(d.path(), &["--write"]).1.unwrap();
+    assert_eq!(read(&d, "src/lib/icons/index.tsx"), "new icons");
+    assert_eq!(read(&d, "src/lib/other/index.tsx"), "old icons");
+}
+
+#[test]
+fn an_old_crate_is_named_with_the_command_that_brings_the_newest() {
+    let d = project(&[("Cargo.toml", "[dependencies]\nmzizi-roots = \"0.20\"\n")]);
+    let (out, result) = run(d.path(), &["--check"]);
+    assert_eq!(result.unwrap_err(), "check failed");
+    assert!(
+        out.contains("mzizi-roots 0.20 (newest 0.29.0):  cargo add mzizi-roots@0.29.0"),
+        "{out}"
+    );
+    let lock = "[[package]]\nname = \"mzizi-roots\"\nversion = \"0.29.0\"\n";
+    let d = project(&[
+        ("Cargo.toml", "[dependencies]\nmzizi-roots = \"0.29\"\n"),
+        ("Cargo.lock", lock),
+    ]);
+    let (out, result) = run(d.path(), &["--check"]);
+    result.unwrap();
+    assert!(out.contains("Everything here is Mzizi's newest."), "{out}");
+}
+
+#[test]
+fn a_folder_that_is_no_project_is_an_error() {
+    let d = project(&[("notes.md", "")]);
+    assert!(
+        run(d.path(), &["--check"])
+            .1
+            .unwrap_err()
+            .contains("no project here")
     );
 }
