@@ -19,7 +19,7 @@ use crate::add::install::{
 use crate::add::lock::{Lock, fingerprint};
 use crate::add::registry::{Fetch, HttpFetch, Response, find_item, item_url_for, resolve_closures};
 use crate::add::target::{Target, detect_target};
-use crate::add::{layout, styles};
+use crate::add::{classes, layout, styles};
 use crate::{CliError, Io, Result};
 
 /// The registry item with everything an update needs to know about earlier releases.
@@ -391,7 +391,30 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         }
     }
 
-    let changes = old.len() + new.len() + sheets.iter().map(|s| s.2.len()).sum::<usize>();
+    // The sheet `mz` writes itself: its rules can change when no part does.
+    let mut classes_old = false;
+    for (target, at) in [(Target::Tsx, alias.as_str()), (Target::Astro, "")] {
+        let path = format!(
+            "{at}{}/{}",
+            styles::folder(target).unwrap_or_default(),
+            classes::SHEET
+        );
+        let Ok(here) = std::fs::read_to_string(root.join(&path)) else {
+            continue;
+        };
+        let now = classes::sheet_for(&root, target, &fetch).map_err(CliError::Msg)?;
+        if whole && now.is_some_and(|now| now != here) {
+            classes_old = true;
+            writeln!(
+                io.out,
+                "\n{path} is old; mz writes it again from the parts here."
+            )?;
+        }
+    }
+    let changes = usize::from(classes_old)
+        + old.len()
+        + new.len()
+        + sheets.iter().map(|s| s.2.len()).sum::<usize>();
     if changes == 0 {
         let rest = if by_hand.is_empty() && yours.is_empty() && unsure.is_empty() {
             "Everything here is Mzizi's newest."
@@ -401,9 +424,18 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         writeln!(io.out, "\n{rest}")?;
     } else if write {
         let mut load_first = String::new();
-        for plan in plans.iter().filter(|p| wanted(p)) {
-            apply_plan_with(plan, &root, &|p| old.iter().any(|o| o == p)).map_err(CliError::Msg)?;
-            if let Some(path) = styles::keep_index(&root, plan).map_err(CliError::Msg)?
+        for plan in &plans {
+            if wanted(plan) {
+                apply_plan_with(plan, &root, &|p| old.iter().any(|o| o == p))
+                    .map_err(CliError::Msg)?;
+            }
+            let at = if plan.target == Target::Tsx {
+                alias.as_str()
+            } else {
+                ""
+            };
+            if let Some(path) =
+                styles::keep(&root, plan.target, at, &fetch).map_err(CliError::Msg)?
                 && !styles::is_loaded(&root)
             {
                 load_first = styles::how_to_load(&root, &path);

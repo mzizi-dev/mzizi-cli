@@ -7,7 +7,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::install::InstallPlan;
+use super::classes;
+use super::registry::Fetch;
 use super::target::Target;
 
 /// Mzizi's values, for a project that has none.
@@ -123,7 +124,7 @@ pub fn folder(target: Target) -> Option<&'static str> {
 pub fn index(sheets: &[String]) -> String {
     let rank = |s: &String| match s.as_str() {
         "tokens.css" | "mzizi-tailwind.css" => 0,
-        "floor.css" => 1,
+        "floor.css" | classes::SHEET => 1,
         "mzizi-theme.css" => 2,
         _ => 3,
     };
@@ -139,19 +140,30 @@ pub fn index(sheets: &[String]) -> String {
     out
 }
 
-/// Write `index.css` in the folder a plan's stylesheets go to. Returns its path, or `None` for a
-/// plan with no stylesheet.
-pub fn keep_index(root: &Path, plan: &InstallPlan) -> Result<Option<String>, String> {
-    let sheet = plan
-        .writes
-        .iter()
-        .map(|w| w.path.as_str())
-        .find(|p| p.ends_with(".css") && is_ours(p));
-    let Some((dir, _)) = sheet.and_then(|p| p.rsplit_once('/')) else {
+/// Bring the two stylesheets `mz` keeps itself up to date: the classes the parts use, and
+/// `index.css`. Returns the index's path, or `None` when the project has no Mzizi stylesheet.
+pub fn keep(
+    root: &Path,
+    target: Target,
+    alias: &str,
+    fetch: &dyn Fetch,
+) -> Result<Option<String>, String> {
+    let Some(folder) = folder(target) else {
         return Ok(None);
     };
-    let path = format!("{dir}/index.css");
-    let text = index(&present(root, dir));
+    let folder = format!("{alias}{folder}");
+    if let Some(text) = classes::sheet_for(root, target, fetch)? {
+        crate::pathsafe::safe_write(
+            root,
+            &format!("{folder}/{}", classes::SHEET),
+            text.as_bytes(),
+        )?;
+    }
+    let sheets = present(root, &folder);
+    if sheets.is_empty() {
+        return Ok(None);
+    }
+    let (path, text) = (format!("{folder}/index.css"), index(&sheets));
     if std::fs::read_to_string(root.join(&path)).ok().as_deref() != Some(text.as_str()) {
         crate::pathsafe::safe_write(root, &path, text.as_bytes())?;
     }

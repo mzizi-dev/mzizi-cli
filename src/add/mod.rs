@@ -1,6 +1,7 @@
 //! `add`: registry resolution, target detection, install plans. Port of `registry.ts`,
 //! `target.ts`, `install.ts` and the `add` case of `cli.ts`.
 
+pub mod classes;
 pub mod install;
 pub mod kit;
 pub mod layout;
@@ -424,7 +425,7 @@ fn install(
                 .collect::<String>()
         )?;
     }
-    if let Some(index) = styles::keep_index(&io.cwd, &plan).map_err(e)?
+    if let Some(index) = styles::keep(&io.cwd, target, &project.alias, fetch).map_err(e)?
         && !styles::is_loaded(&io.cwd)
     {
         writeln!(
