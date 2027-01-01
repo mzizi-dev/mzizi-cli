@@ -78,6 +78,20 @@ fn registry() -> Registry {
             "@theme{}",
             &[],
         ),
+        (
+            "ui/mzizi-classes".to_string(),
+            json!({"name": "mzizi-classes", "files": [{"path": "c.json", "content": json!({
+                "format": 1, "reset": "", "values": {}, "properties": {}, "keyframes": {},
+                "rules": [["flex", ".flex{display:flex}"], ["grid", ".grid{display:grid}"]]
+            }).to_string()}]}),
+        ),
+        item(
+            "ui",
+            "row",
+            "components/ui/row.tsx",
+            "<p className=\"flex\" />",
+            &[],
+        ),
         item(
             "astro",
             "card",
@@ -230,6 +244,27 @@ fn a_second_run_changes_nothing_and_an_edit_is_kept() {
         lock,
         "the record still has the file as Mzizi wrote it"
     );
+}
+
+#[test]
+fn a_project_without_tailwind_gets_the_styles_of_the_classes_its_parts_use() {
+    let d = project(&[REACT]);
+    let (out, result) = run(d.path(), &["row"]);
+    result.unwrap();
+    let sheet = read(&d, "styles/mzizi/classes.css");
+    assert!(
+        sheet.contains(".flex{display:flex}") && !sheet.contains("grid"),
+        "{sheet}"
+    );
+    assert!(read(&d, "styles/mzizi/index.css").contains("./classes.css"));
+    assert!(out.contains("styles/mzizi/index.css"), "{out}");
+
+    let tailwind = project(&[(
+        "package.json",
+        r#"{"dependencies":{"react":"19","tailwindcss":"4"}}"#,
+    )]);
+    run(tailwind.path(), &["row"]).1.unwrap();
+    assert!(!tailwind.path().join("styles/mzizi/classes.css").exists());
 }
 
 #[test]

@@ -7,6 +7,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::classes;
+use super::registry::Fetch;
 use super::target::Target;
 
 /// Mzizi's values, for a project that has none.
@@ -93,7 +95,7 @@ pub fn own_tokens(root: &Path) -> Option<String> {
 }
 
 /// True for a file in the folder `mz` keeps.
-fn is_ours(path: &str) -> bool {
+pub fn is_ours(path: &str) -> bool {
     path.starts_with("styles/mzizi/") || path.contains("/styles/mzizi/")
 }
 
@@ -122,7 +124,7 @@ pub fn folder(target: Target) -> Option<&'static str> {
 pub fn index(sheets: &[String]) -> String {
     let rank = |s: &String| match s.as_str() {
         "tokens.css" | "mzizi-tailwind.css" => 0,
-        "floor.css" => 1,
+        "floor.css" | classes::SHEET => 1,
         "mzizi-theme.css" => 2,
         _ => 3,
     };
@@ -136,6 +138,30 @@ pub fn index(sheets: &[String]) -> String {
         out.push_str(&format!("@import \"./{s}\";\n"));
     }
     out
+}
+
+/// Bring the two stylesheets `mz` keeps itself up to date: the classes the parts use, and
+/// `index.css`. Returns the index's path, or `None` when the project has no Mzizi stylesheet.
+pub fn keep(
+    root: &Path,
+    target: Target,
+    alias: &str,
+    fetch: &dyn Fetch,
+) -> Result<Option<String>, String> {
+    let Some(folder) = folder(target) else {
+        return Ok(None);
+    };
+    let folder = format!("{alias}{folder}");
+    classes::keep_sheet(root, target, &folder, fetch)?;
+    let sheets = present(root, &folder);
+    if sheets.is_empty() {
+        return Ok(None);
+    }
+    let (path, text) = (format!("{folder}/index.css"), index(&sheets));
+    if std::fs::read_to_string(root.join(&path)).ok().as_deref() != Some(text.as_str()) {
+        crate::pathsafe::safe_write(root, &path, text.as_bytes())?;
+    }
+    Ok(Some(path))
 }
 
 /// The sheets already in `folder`.

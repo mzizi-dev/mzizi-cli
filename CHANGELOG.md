@@ -10,6 +10,7 @@ Refs #44, mzizi-dev/mzizi-registry#976.
 
 - **`mz add profile` takes a whole set**: `shell`, `profile`, `chat`, `tasks`, `payments` or `events`. The sets live in the registry, so they change without a release here. A set installs the parts that have a build for the project (Astro, Rust or React) and names those that do not.
 - **Styles arrive too.** A part's stylesheets go to `styles/mzizi/`, with Mzizi's values when the project has none, and the values under their Tailwind names when it uses Tailwind. `mz` keeps `styles/mzizi/index.css`; the app loads that one file once, and `mz` says where.
+- **No Tailwind needed.** In a project without it, `styles/mzizi/classes.css` holds the styles of the classes the installed parts use, and no others. The registry compiles them once, with Lightning CSS.
 - **Files land where `@/` points.** A project whose `@/` is `src/` gets `src/components/ui/`, not `components/ui/`.
 - **`mz.lock`** records each file, the part it came from and a fingerprint of it as it was written. Commit it.
 

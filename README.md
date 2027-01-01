@@ -43,6 +43,9 @@ import ProfileCard from "../components/mzizi/mzizi-profile-card.astro";
 <ProfileCard name="Tariro Moyo" handle="@tariro" detail="Mutare" switchHref="/settings" />
 ```
 
+Tailwind is not needed. Where a part carries utility classes and the project has no Tailwind, `mz` writes
+the styles of just those classes to `styles/mzizi/classes.css`.
+
 A React project gets the same set as `.tsx` in `components/ui/`, and a Rust project gets the crate's
 `cargo add` line. Only the parts that have a build for your project are installed; the rest are named.
 
