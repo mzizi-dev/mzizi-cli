@@ -16,6 +16,7 @@ API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.d
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `mz add <name...>`                                                                | Installs components or a whole set, or the `resilience`, `chaos` or `harness` library    |
 | `mz update [name...]`                                                             | Finds old parts, token values and styles, and replaces what nobody changed               |
+| `mz ready`                                                                        | Runs every check the project has, before a push                                          |
 | `mz floor [path...]`                                                              | Checks your source against the Bundu spacing floor                                       |
 | `mz chaos run <plan.json>`                                                        | Breaks a service's dependency on purpose, from a seed, and says whether the service held |
 | `mz check`, `fix`, `contract`, `outline`, `hash`, `ir`, `build`, `run`, `harness` | The Mzizi language, on `.mz` files                                                       |
@@ -75,6 +76,36 @@ mz update --write    # change it
 - **Rust crates.** An old `mzizi-*` crate in `Cargo.toml` is named with the `cargo` command to run.
 
 `mz update --check` exits non-zero when something is old, for CI. `mz update button` looks at one part.
+
+## Before a push
+
+```sh
+mz ready             # format, lint, types, tests and build, side by side
+mz ready --fix       # put right what the tools can, then check
+mz ready --list      # what it would run here, and run nothing
+mz ready --hook      # run it before every push from now on
+```
+
+`mz ready` runs the checks on your own computer, so a push is not what finds the fault and a
+workflow is not what pays for it. It has no formatter or linter of its own: it finds what the
+project uses.
+
+| Project                         | What runs                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| On Vite+                        | `vp check` (format, lint and types), `vp test`, then the build                                         |
+| Other JavaScript and TypeScript | Its own scripts, or Biome, Prettier, ESLint, oxlint, `tsc`, `astro check` and Vitest where it has them |
+| Rust                            | `cargo fmt`, `cargo clippy` with no warnings, and `cargo test`                                         |
+| `.mz` files                     | `mz check` and `mz contract`                                                                           |
+| Any project with `mz.lock`      | `mz floor` on the project's own files                                                                  |
+
+The project's scripts come first: `ci:prepare`, `ci:check`, `ci:test` or `test`, and `ci:build` or
+`build`, the same names that the shared GitHub workflow reads. What a `check` script covers is not
+run twice.
+
+A whole pass is remembered for that commit, on that computer only, so `mz ready --once` (what the
+hook runs) answers at once when nothing has changed. `--only test` and `--skip build` run a part,
+which is not remembered as a pass. A Python, Go, Swift or Kotlin project is named and left out.
+Browser tests, security scans and checks of workflow files are not part of it.
 
 ## Chaos runs
 

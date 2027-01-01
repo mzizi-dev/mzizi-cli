@@ -26,6 +26,12 @@ COMMANDS
                            project that are old, and show what would change.
                            --write makes the changes. A file you changed is
                            named and kept.
+  ready                    Run every check this project has, before a push:
+                           format, lint, types, tests and build. A Vite+
+                           project runs vp check and vp test; Rust runs cargo
+                           fmt, clippy and test; .mz files run mz check. The
+                           project's own scripts come first. Nothing is
+                           installed and nothing leaves this computer.
   floor [path...]          Enforce the Bundu spacing floor (14px inset, 7px
                            gaps, 1.5 leading) on CSS, TSX and the other files
                            that carry classes or styles. Offline, no sign-in.
@@ -65,6 +71,19 @@ OPTIONS FOR `update`
   --diff                   Show every changed line.
   --write                  Make the changes. Without it nothing is written.
   --check                  Exit non-zero when something is old (for CI).
+
+OPTIONS FOR `ready`
+  --list                   Show the commands and run nothing.
+  --fix                    Write what the tools can put right, then check.
+  --only <check>           Run only this one (repeatable): prepare, format,
+                           lint, types, check, test, build, contract or floor.
+  --skip <check>           Leave this one out (repeatable).
+  --once                   Pass at once when this commit has passed already.
+  --verbose                Show all of a failed check's output.
+  --hook                   Add a git hook that runs `mz ready --once` before
+                           each push. A hook that is there is left as it is.
+  Scripts it looks for: ci:prepare, ci:check, ci:test or test, ci:build or
+  build. Exits non-zero when a check fails.
 
 OPTIONS FOR `floor`
   --json                   Print one machine-readable JSON report on stdout
@@ -123,6 +142,7 @@ EXAMPLES
   mz add mzizi-tokens-swift
   mz add button
   mz add address-input --dry-run
+  mz ready
   mz floor src
   mz floor --json --exclude src/legacy > spacing.json
   mz add resilience

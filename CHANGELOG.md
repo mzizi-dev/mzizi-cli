@@ -4,6 +4,15 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Added — `mz ready` runs every check before a push (2027-01-01)
+
+Closes #47.
+
+- **`mz ready`** runs the format, lint, type, test and build checks a project has, side by side, on your own computer. A Vite+ project gets `vp check` and `vp test`, Rust gets `cargo fmt`, `clippy` and `test`, `.mz` files get `mz check` and `mz contract`, and a project with `mz.lock` gets the spacing floor on its own files.
+- **The project's own scripts come first**, by the names the shared GitHub workflow reads: `ci:prepare`, `ci:check`, `ci:test` or `test`, `ci:build` or `build`.
+- **`--fix`** puts right what the tools can, **`--list`** shows the commands, **`--only`** and **`--skip`** choose, and **`--hook`** adds a git hook that checks before each push. A hook that is there is never replaced.
+- **A commit that passed is not checked again** with `--once`. Nothing is installed and nothing leaves the computer.
+
 ### Added — `mz update` finds what is old and replaces it (2027-01-01)
 
 Refs #44, mzizi-dev/mzizi-registry#976.
