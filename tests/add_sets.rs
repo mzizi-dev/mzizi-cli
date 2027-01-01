@@ -85,6 +85,20 @@ fn registry() -> Registry {
                 "rules": [["flex", ".flex{display:flex}"], ["grid", ".grid{display:grid}"]]
             }).to_string()}]}),
         ),
+        (
+            "ui/payments".to_string(),
+            json!({"name": "payments", "categories": ["sets"], "files": [],
+                   "registryDependencies": urls("ui", &["status", "receipt"])}),
+        ),
+        (
+            "https://crates.io/api/v1/crates/mzizi-roots".to_string(),
+            json!({"crate": {"max_stable_version": "0.30.0"}, "versions": []}),
+        ),
+        (
+            "rs/status".to_string(),
+            json!({"name": "status", "crate": {"name": "mzizi-roots", "registry": "crates.io"},
+                   "files": [{"path": "status.rs", "type": "registry:rust", "content": ""}]}),
+        ),
         item(
             "ui",
             "row",
@@ -265,6 +279,22 @@ fn a_project_without_tailwind_gets_the_styles_of_the_classes_its_parts_use() {
     )]);
     run(tailwind.path(), &["row"]).1.unwrap();
     assert!(!tailwind.path().join("styles/mzizi/classes.css").exists());
+}
+
+#[test]
+fn a_rust_project_gets_the_crate_and_is_told_where_the_styles_are() {
+    let d = project(&[("Cargo.toml", "")]);
+    let (out, result) = run(d.path(), &["payments"]);
+    result.unwrap();
+    assert!(out.contains("cargo add mzizi-roots"), "{out}");
+    assert!(
+        out.contains("mzizi_roots::styles::for_set(\"payments\")"),
+        "{out}"
+    );
+    assert!(
+        out.contains("No Rust build yet, so left out: receipt"),
+        "{out}"
+    );
 }
 
 #[test]
