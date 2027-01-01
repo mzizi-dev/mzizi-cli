@@ -78,7 +78,8 @@ pub fn resolve_within(root: &Path, rel: &str) -> Option<PathBuf> {
 
 /// Where a file lands: the document's `target`, else its `path`. Strips ONLY a leading `./`
 /// and shadcn's `~/`; a hostile `../../x` must reach the sandbox, not be normalised into it.
-fn destination_for(file: &RegistryFile) -> String {
+/// Where a file says it belongs, before the project's own layout is applied.
+pub fn destination_for(file: &RegistryFile) -> String {
     let dest = file.target.as_deref().unwrap_or(&file.path);
     let dest = dest.strip_prefix("~/").unwrap_or(dest);
     dest.strip_prefix("./").unwrap_or(dest).to_string()
@@ -354,43 +355,47 @@ pub struct ApplyResult {
     pub same: Vec<String>,
 }
 
+/// The body the plan has for `path`. Where two items carry it, the last one wins.
+pub fn planned_bytes(plan: &InstallPlan, path: &str) -> Option<Vec<u8>> {
+    plan.items
+        .iter()
+        .rev()
+        .flat_map(|r| r.item.files.iter().rev())
+        .find(|f| {
+            f.content.is_some()
+                && !(plan.target == Target::Mzizi && is_crate_owned_source(f))
+                && destination_for(f) == path
+        })
+        .map(bytes_of)
+}
+
 /// Write the plan. `overwrite` is opt-in: silently replacing an edited file cannot be undone.
 pub fn apply_plan(
     plan: &InstallPlan,
     project_root: &Path,
     overwrite: bool,
 ) -> Result<ApplyResult, String> {
-    let mut contents: Vec<(String, Vec<u8>)> = Vec::new();
-    for r in &plan.items {
-        for file in &r.item.files {
-            if file.content.is_none()
-                || (plan.target == Target::Mzizi && is_crate_owned_source(file))
-            {
-                continue;
-            }
-            let dest = destination_for(file);
-            let bytes = bytes_of(file);
-            match contents.iter_mut().find(|(d, _)| *d == dest) {
-                Some(slot) => slot.1 = bytes,
-                None => contents.push((dest, bytes)),
-            }
-        }
-    }
+    apply_plan_with(plan, project_root, &|_| overwrite)
+}
+
+/// [`apply_plan`], deciding for each file that is already there whether to replace it.
+pub fn apply_plan_with(
+    plan: &InstallPlan,
+    project_root: &Path,
+    overwrite: &dyn Fn(&str) -> bool,
+) -> Result<ApplyResult, String> {
     let mut result = ApplyResult::default();
     let mut lock = Lock::read(project_root)?;
     let before = lock.clone();
     for w in &plan.writes {
-        let body = contents
-            .iter()
-            .find(|(d, _)| *d == w.path)
-            .map(|(_, b)| b)
+        let body = &planned_bytes(plan, &w.path)
             .ok_or_else(|| format!("internal: no content for planned write {}", w.path))?;
         let entry = Entry {
             part: w.from.clone(),
             kind: plan.target.as_str().into(),
             fingerprint: fingerprint(body),
         };
-        if w.exists && !overwrite {
+        if w.exists && !overwrite(&w.path) {
             let there = crate::pathsafe::safe_read(project_root, &w.path);
             if there.is_ok_and(|t| fingerprint(&t) == entry.fingerprint) {
                 result.same.push(w.path.clone());

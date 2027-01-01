@@ -15,6 +15,7 @@ API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.d
 | Command                                                                           | What it does                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `mz add <name...>`                                                                | Installs components or a whole set, or the `resilience`, `chaos` or `harness` library    |
+| `mz update [name...]`                                                             | Finds old parts, token values and styles, and replaces what nobody changed               |
 | `mz floor [path...]`                                                              | Checks your source against the Bundu spacing floor                                       |
 | `mz chaos run <plan.json>`                                                        | Breaks a service's dependency on purpose, from a seed, and says whether the service held |
 | `mz check`, `fix`, `contract`, `outline`, `hash`, `ir`, `build`, `run`, `harness` | The Mzizi language, on `.mz` files                                                       |
@@ -48,6 +49,27 @@ A React project gets the same set as `.tsx` in `components/ui/`, and a Rust proj
 
 `mz add` keeps a record in `mz.lock`: which file came from which part, and a fingerprint of it as it
 was written. Commit it. A file you have changed is never replaced unless you pass `--overwrite`.
+
+## Updates
+
+```sh
+mz update            # what is old here, and what would change
+mz update --diff     # every line of it
+mz update --write    # change it
+```
+
+`mz update` compares the project with the newest Mzizi and with every release before it:
+
+- **Parts.** A file that is an earlier version, as Mzizi wrote it, is replaced, with any new file it
+  needs. A file you changed is named and kept, and `--diff` shows what Mzizi changed in it since. It
+  works in a project from before `mz.lock` too.
+- **Values.** A token in your own stylesheet that still has an earlier Mzizi value gets today's. A
+  value Mzizi never had is yours and is not touched.
+- **Styles.** Lines with a style Mzizi no longer allows, such as a thick coloured edge down one side
+  of a card, are listed with what to use instead. So are token names that are gone and parts that
+  have a new name. Those need a person, so `--write` leaves them.
+
+`mz update --check` exits non-zero when something is old, for CI. `mz update button` looks at one part.
 
 ## Chaos runs
 

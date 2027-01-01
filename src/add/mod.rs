@@ -361,17 +361,11 @@ fn install(
             missing.join(", ")
         )?;
     }
-    let sheets: Vec<&str> = plan
+    let has_sheet = plan
         .writes
         .iter()
-        .map(|w| w.path.as_str())
-        .filter(|p| p.ends_with(".css") && p.contains("styles/mzizi/"))
-        .collect();
-    let sheet_dir = sheets
-        .first()
-        .and_then(|p| p.rsplit_once('/'))
-        .map(|(d, _)| d.to_string());
-    if let (Some(path), true) = (&own_tokens, sheet_dir.is_some()) {
+        .any(|w| w.path.ends_with(".css") && styles::is_ours(&w.path));
+    if let (Some(path), true) = (&own_tokens, has_sheet) {
         writeln!(
             io.out,
             "\nThis project has Mzizi's values already, in {path}, so they are not written again."
@@ -414,19 +408,14 @@ fn install(
                 .collect::<String>()
         )?;
     }
-    if let Some(dir) = sheet_dir {
-        let path = format!("{dir}/index.css");
-        let text = styles::index(&styles::present(&io.cwd, &dir));
-        if std::fs::read_to_string(io.cwd.join(&path)).ok().as_deref() != Some(text.as_str()) {
-            crate::pathsafe::safe_write(&io.cwd, &path, text.as_bytes()).map_err(e)?;
-        }
-        if !styles::is_loaded(&io.cwd) {
-            writeln!(
-                io.out,
-                "\nStill to do — load the styles, once. {}",
-                styles::how_to_load(&io.cwd, &path)
-            )?;
-        }
+    if let Some(index) = styles::keep_index(&io.cwd, &plan).map_err(e)?
+        && !styles::is_loaded(&io.cwd)
+    {
+        writeln!(
+            io.out,
+            "\nStill to do — load the styles, once. {}",
+            styles::how_to_load(&io.cwd, &index)
+        )?;
     }
     if !plan.npm_dependencies.is_empty() {
         writeln!(

@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::install::InstallPlan;
 use super::target::Target;
 
 /// Mzizi's values, for a project that has none.
@@ -79,7 +80,7 @@ pub fn own_tokens(root: &Path) -> Option<String> {
 }
 
 /// True for a file in the folder `mz` keeps.
-fn is_ours(path: &str) -> bool {
+pub fn is_ours(path: &str) -> bool {
     path.starts_with("styles/mzizi/") || path.contains("/styles/mzizi/")
 }
 
@@ -122,6 +123,25 @@ pub fn index(sheets: &[String]) -> String {
         out.push_str(&format!("@import \"./{s}\";\n"));
     }
     out
+}
+
+/// Write `index.css` in the folder a plan's stylesheets go to. Returns its path, or `None` for a
+/// plan with no stylesheet.
+pub fn keep_index(root: &Path, plan: &InstallPlan) -> Result<Option<String>, String> {
+    let sheet = plan
+        .writes
+        .iter()
+        .map(|w| w.path.as_str())
+        .find(|p| p.ends_with(".css") && is_ours(p));
+    let Some((dir, _)) = sheet.and_then(|p| p.rsplit_once('/')) else {
+        return Ok(None);
+    };
+    let path = format!("{dir}/index.css");
+    let text = index(&present(root, dir));
+    if std::fs::read_to_string(root.join(&path)).ok().as_deref() != Some(text.as_str()) {
+        crate::pathsafe::safe_write(root, &path, text.as_bytes())?;
+    }
+    Ok(Some(path))
 }
 
 /// The sheets already in `folder`.

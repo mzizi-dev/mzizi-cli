@@ -97,7 +97,8 @@ mod tests {
         let a = fingerprint(b"export const a = ('x');\n");
         assert_eq!(a, fingerprint(b"export const a = \"x\"\r\n"));
         assert_ne!(a, fingerprint(b"export const a = 'y'"));
-        assert_eq!(a.len(), 16);
+        // The registry's `__tests__/sets/updates.test.ts` has the same pair.
+        assert_eq!(a, "0d3d9996593600ff");
     }
 
     #[test]

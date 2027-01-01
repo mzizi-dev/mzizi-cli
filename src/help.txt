@@ -22,6 +22,10 @@ COMMANDS
                            was written is recorded in mz.lock.
                            `add resilience`, `add chaos` and `add harness`
                            install that library for the project's language.
+  update [name...]         Find the Mzizi parts, token values and styles in this
+                           project that are old, and show what would change.
+                           --write makes the changes. A file you changed is
+                           named and kept.
   floor [path...]          Enforce the Bundu spacing floor (14px inset, 7px
                            gaps, 1.5 leading) on CSS, TSX and the other files
                            that carry classes or styles. Offline, no sign-in.
@@ -56,6 +60,11 @@ OPTIONS FOR `add`
                            the list of its types, never guessed.
   --dry-run                Print the plan and write nothing.
   --overwrite              Replace files that already exist. Off by default.
+
+OPTIONS FOR `update`
+  --diff                   Show every changed line.
+  --write                  Make the changes. Without it nothing is written.
+  --check                  Exit non-zero when something is old (for CI).
 
 OPTIONS FOR `floor`
   --json                   Print one machine-readable JSON report on stdout

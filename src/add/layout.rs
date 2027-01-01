@@ -8,7 +8,7 @@ use super::target::Target;
 use crate::pathsafe::is_plain_relative;
 
 /// The folders the registry's React files install into, relative to the alias.
-const ALIASED: [&str; 4] = ["components/", "lib/", "hooks/", "styles/"];
+pub const ALIASED: [&str; 4] = ["components/", "lib/", "hooks/", "styles/"];
 
 /// JSON with comments and trailing commas, as `tsconfig.json` allows.
 fn parse_jsonc(text: &str) -> Option<serde_json::Value> {
