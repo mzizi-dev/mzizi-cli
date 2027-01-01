@@ -9,7 +9,7 @@ mz add profile                      # a whole set: every part of a profile page,
 ```
 
 `mz add` reads the Mzizi registry at api.mzizi.dev, works out what your project is (Rust, React,
-Astro, Swift or Kotlin) and installs the component with everything it depends on. No account and no
+Astro, Swift or Kotlin) and installs the Mzizi component that fits it, with everything it depends on. No account and no
 API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.dev/toolchain/cli).**
 
 | Command                                                                           | What it does                                                                             |
@@ -48,7 +48,7 @@ Tailwind is not needed. Where a part carries utility classes and the project has
 the styles of just those classes to `styles/mzizi/classes.css`.
 
 A React project gets the same set as `.tsx` in `components/ui/`, and a Rust project gets the crate's
-`cargo add` line. Only the parts that have a build for your project are installed; the rest are named.
+`cargo add` line. A part that is not ready for your kind of project yet is named and left out.
 
 `mz add` keeps a record in `mz.lock`: which file came from which part, and a fingerprint of it as it
 was written. Commit it. A file you have changed is never replaced unless you pass `--overwrite`.

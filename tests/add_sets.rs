@@ -167,7 +167,7 @@ fn an_astro_project_gets_the_parts_astro_has_and_is_told_about_the_rest() {
     result.unwrap();
     assert_eq!(read(&d, "src/components/mzizi/card.astro"), "<p/>");
     assert!(
-        out.contains("No Astro build yet, so left out: words"),
+        out.contains("Not ready for an Astro project yet, so left out: words"),
         "{out}"
     );
     assert!(
@@ -292,7 +292,7 @@ fn a_rust_project_gets_the_crate_and_is_told_where_the_styles_are() {
         "{out}"
     );
     assert!(
-        out.contains("No Rust build yet, so left out: receipt"),
+        out.contains("Not ready for a Rust project yet, so left out: receipt"),
         "{out}"
     );
 }
@@ -309,7 +309,8 @@ fn a_set_with_no_build_for_the_project_says_which_builds_it_has() {
     let d = project(&[("Cargo.toml", "")]);
     let e = run(d.path(), &["profile"]).1.unwrap_err();
     assert!(
-        e.contains("no Rust build yet") && e.contains("--type astro or --type tsx (React)"),
+        e.contains("not ready for a Rust project yet")
+            && e.contains("--type astro or --type tsx (React)"),
         "{e}"
     );
     assert!(!e.contains("--type mzizi"), "{e}");
