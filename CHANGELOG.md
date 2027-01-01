@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — the install docs and the Homebrew source say 0.19.1 is out (2027-01-01)
+
+Refs mzizi-dev/homebrew-tap#12. `packaging/homebrew/mz.rb` has 0.19.1 and its checksums, and the README and `docs/install.md` name it as the latest release.
+
 ### 0.19.1 — compiler diagnostics and current embedded skills
 
 - Use the published Mzizi compiler 0.37.0 for project diagnostics, exact source repairs and integer lowering.
