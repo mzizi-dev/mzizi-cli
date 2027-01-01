@@ -66,7 +66,9 @@ mz update --write    # change it
 
 - **Parts.** A file that is an earlier version, as Mzizi wrote it, is replaced, with any new file it
   needs. A file you changed is named and kept, and `--diff` shows what Mzizi changed in it since. It
-  works in a project from before `mz.lock` too.
+  works in a project from before `mz.lock` too. A comment you put above a part, such as where the
+  copy came from, is not a change, and it stays. To take Mzizi's own in place of a file you changed,
+  `mz add <name> --overwrite` and look at `git diff`.
 - **Values.** A token in your own stylesheet that still has an earlier Mzizi value gets today's. A
   value Mzizi never had is yours and is not touched.
 - **Styles.** Lines with a style Mzizi no longer allows, such as a thick coloured edge down one side

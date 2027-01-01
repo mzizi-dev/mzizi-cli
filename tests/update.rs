@@ -265,3 +265,32 @@ fn a_folder_that_is_no_project_is_an_error() {
             .contains("no project here")
     );
 }
+
+#[test]
+fn a_note_above_a_part_is_not_a_change_and_it_stays() {
+    for note in [
+        "// Mzizi `card`, release 4.71.0.\n// Do not edit here.\n\n",
+        "/**\n * From Mzizi.\n */\n",
+    ] {
+        let d = project(&[PACKAGE, ("components/ui/card.tsx", &format!("{note}{OLD}"))]);
+        let (out, result) = run(d.path(), &[]);
+        result.unwrap();
+        assert!(out.contains("your note at the top stays"), "{out}");
+        run(d.path(), &["--write"]).1.unwrap();
+        assert_eq!(read(&d, "components/ui/card.tsx"), format!("{note}{NEW}"));
+        let (out, result) = run(d.path(), &["--check"]);
+        result.unwrap();
+        assert!(out.contains("Everything here is Mzizi's newest."), "{out}");
+    }
+    // A note does not hide a change below it.
+    let d = project(&[
+        PACKAGE,
+        (
+            "components/ui/card.tsx",
+            "// Mzizi card\nexport const Card = 'mine'\n",
+        ),
+    ]);
+    let (out, _) = run(d.path(), &["--write"]);
+    assert!(out.contains("mz add <name> --overwrite"), "{out}");
+    assert!(read(&d, "components/ui/card.tsx").contains("mine"));
+}

@@ -160,6 +160,7 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
     let mut state: BTreeMap<String, State> = BTreeMap::new();
     let mut plans: Vec<InstallPlan> = Vec::new();
     let mut unsure: Vec<String> = Vec::new();
+    let mut notes: BTreeMap<String, String> = BTreeMap::new();
     for target in [Target::Tsx, Target::Astro] {
         let mut roots: Vec<String> = Vec::new();
         for f in found.iter().filter(|f| f.target == target) {
@@ -202,10 +203,17 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
             ) else {
                 continue;
             };
-            let (old, new) = (fingerprint(&old), fingerprint(&new));
+            let new = fingerprint(&new);
             let written = lock.files.get(&w.path).map(|e| e.fingerprint.clone());
             let name = w.path.rsplit('/').next().unwrap_or_default();
-            let released = data.past.get(name).is_some_and(|p| p.contains(&old));
+            let past = data.past.get(name);
+            let (old, note) = under_note(&old, &|f| {
+                *f == new || written.as_ref() == Some(f) || past.is_some_and(|p| p.contains(f))
+            });
+            if !note.is_empty() {
+                notes.insert(w.path.clone(), note);
+            }
+            let released = past.is_some_and(|p| p.contains(&old));
             let s = if old == new {
                 State::Current
             } else if written.as_ref() == Some(&old) || released {
@@ -273,7 +281,13 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         )?;
         for p in &old {
             let (a, b) = text(p);
-            writeln!(io.out, "  {p}  ({})", diff::count(&a, &b))?;
+            let b = format!("{}{b}", notes.get(p).map_or("", String::as_str));
+            let note = if notes.contains_key(p) {
+                ", and your note at the top stays"
+            } else {
+                ""
+            };
+            writeln!(io.out, "  {p}  ({}{note})", diff::count(&a, &b))?;
             if show {
                 write!(io.out, "{}", diff::render(&a, &b))?;
             }
@@ -336,6 +350,10 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         for p in &unsure {
             writeln!(io.out, "  {p}")?;
         }
+        writeln!(
+            io.out,
+            "  To take Mzizi's own in place of one: mz add <name> --overwrite, then look at git diff."
+        )?;
     }
     for (path, _, changes) in &sheets {
         let (values, added) = (
@@ -470,6 +488,12 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
             if wanted(plan) {
                 apply_plan_with(plan, &root, &|p| old.iter().any(|o| o == p))
                     .map_err(CliError::Msg)?;
+                for (path, note) in notes.iter().filter(|(p, _)| old.contains(p)) {
+                    if let Some(body) = planned_bytes(plan, path) {
+                        let text = [note.as_bytes(), &body].concat();
+                        crate::pathsafe::safe_write(&root, path, &text).map_err(CliError::Msg)?;
+                    }
+                }
             }
             let at = if plan.target == Target::Tsx {
                 alias.as_str()
@@ -515,6 +539,37 @@ pub fn cmd_update_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> R
         return Err(CliError::CheckFailed);
     }
     Ok(())
+}
+
+/// A file's fingerprint, and the comment a person put above the part, such as where the copy came
+/// from. `known` says which fingerprints are Mzizi's: when the whole file is not one and what is
+/// under the comment is, the comment is a note and not a change to the part.
+fn under_note(bytes: &[u8], known: &dyn Fn(&String) -> bool) -> (String, String) {
+    let whole = fingerprint(bytes);
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return (whole, String::new());
+    };
+    if known(&whole) {
+        return (whole, String::new());
+    }
+    let (mut at, mut block) = (0, false);
+    for line in text.split_inclusive('\n') {
+        let l = line.trim();
+        if !(block || l.is_empty() || l.starts_with("//") || l.starts_with("/*")) {
+            break;
+        }
+        block = (block || l.starts_with("/*")) && !l.ends_with("*/");
+        at += line.len();
+        if !block {
+            let rest = fingerprint(&bytes[at..]);
+            if known(&rest) {
+                // The blank lines between the two go with the note.
+                at = text.len() - text[at..].trim_start().len();
+                return (rest, text[..at].to_string());
+            }
+        }
+    }
+    (whole, String::new())
 }
 
 /// True for a folder that holds a project, so that a CI job in the wrong one does not pass.
