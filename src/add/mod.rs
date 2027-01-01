@@ -234,7 +234,8 @@ fn add_one(
             .collect::<Vec<_>>()
             .join(", ")
     )?;
-    install(name, &[name.to_string()], &[], target, flags, io, fetch)
+    install(name, &[name.to_string()], &[], target, flags, io, fetch)?;
+    Ok(())
 }
 
 /// Install a set: every part that has a build in the project's language, in one plan. The parts
@@ -301,7 +302,14 @@ fn add_set(
         take.len(),
         take.len() + missing.len()
     )?;
-    install(name, &take, &missing, target, flags, io, fetch)
+    let crates = install(name, &take, &missing, target, flags, io, fetch)?;
+    if crates.iter().any(|c| c == "mzizi-roots") && !flags.dry_run {
+        writeln!(
+            io.out,
+            "\nIts styles are in mzizi-roots. Serve them as one stylesheet:\n  let css = mzizi_roots::styles::for_set(\"{name}\");"
+        )?;
+    }
+    Ok(())
 }
 
 /// A type in the words a person uses for it.
@@ -315,7 +323,7 @@ fn build_name(target: Target) -> &'static str {
     }
 }
 
-/// Resolve, show and apply one plan for `parts`.
+/// Resolve, show and apply one plan for `parts`. Answers with the crates it asks for.
 fn install(
     name: &str,
     parts: &[String],
@@ -324,7 +332,7 @@ fn install(
     flags: Flags,
     io: &mut Io<'_>,
     fetch: &dyn Fetch,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     let Flags { dry_run, overwrite } = flags;
     // Resolve the whole closure before writing anything.
     let mut roots: Vec<String> = parts.iter().map(|p| item_url_for(p, target)).collect();
@@ -401,7 +409,7 @@ fn install(
         } else {
             writeln!(io.out, "\nDry run — nothing was written.")?;
         }
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     let result = apply_plan(&plan, &io.cwd, overwrite).map_err(e)?;
@@ -444,5 +452,5 @@ fn install(
     for c in &plan.crates {
         tell_crate(name, &c.name, &c.registry, fetch, io)?;
     }
-    Ok(())
+    Ok(plan.crates.into_iter().map(|c| c.name).collect())
 }
