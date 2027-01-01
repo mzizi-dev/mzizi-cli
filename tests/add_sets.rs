@@ -178,13 +178,41 @@ fn a_tailwind_project_gets_the_tailwind_values_and_not_the_plain_ones() {
 
 #[test]
 fn a_project_with_its_own_values_keeps_them() {
-    let d = project(&[REACT, ("app/globals.css", ":root{--color-cobalt: #0047ab}")]);
+    let d = project(&[
+        REACT,
+        (
+            "app/globals.css",
+            ":root{--color-cobalt: #0047ab; --background: #fff}",
+        ),
+    ]);
     let (out, result) = run(d.path(), &["profile"]);
     result.unwrap();
     assert!(!d.path().join("styles/mzizi/tokens.css").exists());
     read(&d, "styles/mzizi/profile.css");
     assert!(out.contains("already, in app/globals.css"), "{out}");
     assert!(out.contains("In app/globals.css"), "{out}");
+}
+
+#[test]
+fn a_brand_overlay_or_a_palette_is_not_the_values() {
+    for css in [
+        "@import \"@bundu/ui/styles/brand-nyuchi.css\";",
+        "@import '@bundu/identity/styles/mzizi-profile.css';",
+        "@theme { --color-cobalt: #0047ab }",
+        "/* @import \"@bundu/ui/styles/theme.css\"; */",
+    ] {
+        let d = project(&[REACT, ("app/globals.css", css)]);
+        run(d.path(), &["profile"]).1.unwrap();
+        assert!(d.path().join("styles/mzizi/tokens.css").exists(), "{css}");
+    }
+    for css in [
+        "@import \"@bundu/ui/styles/theme.css\";",
+        "@import url('@bundu/identity/styles/tokens.css');",
+    ] {
+        let d = project(&[REACT, ("app/globals.css", css)]);
+        run(d.path(), &["profile"]).1.unwrap();
+        assert!(!d.path().join("styles/mzizi/tokens.css").exists(), "{css}");
+    }
 }
 
 #[test]
@@ -216,9 +244,10 @@ fn a_set_with_no_build_for_the_project_says_which_builds_it_has() {
     let d = project(&[("Cargo.toml", "")]);
     let e = run(d.path(), &["profile"]).1.unwrap_err();
     assert!(
-        e.contains("no Rust build yet") && e.contains("--type astro"),
+        e.contains("no Rust build yet") && e.contains("--type astro or --type tsx (React)"),
         "{e}"
     );
+    assert!(!e.contains("--type mzizi"), "{e}");
     let empty = project(&[]);
     let e = run(empty.path(), &["profile"]).1.unwrap_err();
     assert!(

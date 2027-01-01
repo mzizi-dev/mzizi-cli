@@ -63,19 +63,33 @@ pub fn sources(root: &Path, extensions: &[&str]) -> Vec<String> {
     out
 }
 
-static OWN_TOKENS: LazyLock<Regex> = LazyLock::new(|| {
+/// A package stylesheet that carries every value. A brand overlay or one look does not.
+static FULL_IMPORT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"--(?:color|mineral)-cobalt\s*:|@import\s+(?:url\()?["'](@bundu/(?:ui|identity)/[^"']+)"#,
+        r#"@import\s+(?:url\()?["']@bundu/(?:ui|identity)/styles/(?:tokens|theme|globals)\.css"#,
     )
     .expect("static pattern")
 });
+/// The palette, and a value the parts draw with. A palette alone has no surface, text or space.
+static PALETTE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"--(?:color|mineral)-cobalt\s*:").expect("static pattern"));
+static SURFACE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"--background\s*:").expect("static pattern"));
+static COMMENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)/\*.*?\*/").expect("static pattern"));
 
-/// Where this project already defines Mzizi's tokens, if it does. `mz`'s own folder does not count.
+/// Where this project already has all of Mzizi's values, if it does. `mz`'s own folder does not
+/// count, and neither does a stylesheet with only some of them.
 pub fn own_tokens(root: &Path) -> Option<String> {
     sources(root, &["css"])
         .into_iter()
         .filter(|p| !is_ours(p))
-        .find(|p| std::fs::read_to_string(root.join(p)).is_ok_and(|t| OWN_TOKENS.is_match(&t)))
+        .find(|p| {
+            std::fs::read_to_string(root.join(p)).is_ok_and(|text| {
+                let text = COMMENT.replace_all(&text, "");
+                FULL_IMPORT.is_match(&text) || PALETTE.is_match(&text) && SURFACE.is_match(&text)
+            })
+        })
 }
 
 /// True for a file in the folder `mz` keeps.
