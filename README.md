@@ -52,7 +52,7 @@ never called the dependency. It refuses to run in production, and no flag change
 ## Install
 
 See [`docs/install.md`](docs/install.md): `cargo install mzizi-cli`, `install.sh`,
-Homebrew, and the npm wrapper `@nyuchi/mzizi-cli`. The latest release is 0.18.0 (28 December 2026).
+Homebrew, and the npm wrapper `@nyuchi/mzizi-cli`. The latest release is 0.19.1 (30 December 2026).
 
 ## Develop
 
