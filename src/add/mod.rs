@@ -247,14 +247,29 @@ fn add_set(
     io: &mut Io<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
-    const WEB: &str = "--type astro, --type mzizi (Rust) or --type tsx (React)";
+    const BUILDS: [(Target, &str); 3] = [
+        (Target::Astro, "--type astro"),
+        (Target::Mzizi, "--type mzizi (Rust)"),
+        (Target::Tsx, "--type tsx (React)"),
+    ];
+    // The builds the set has, for a message that only names what works.
+    let builds = |parts: &[String]| -> Result<String> {
+        let mut out: Vec<&str> = Vec::new();
+        for (target, flag) in BUILDS {
+            if having(fetch, parts, target).map_err(e)?.contains(&true) {
+                out.push(flag);
+            }
+        }
+        Ok(out.join(" or "))
+    };
     let parts = set.parts();
     let found = requested.or_else(|| detected.and_then(|d| d.target));
     let Some(target) = found else {
         let why = detected.map_or(String::new(), |d| format!(": {}", d.reason));
         return fail(format!(
-            "{name} is a set of {} parts, and nothing in this project says which build it wants{why}\nPass {WEB}.",
-            parts.len()
+            "{name} is a set of {} parts, and nothing in this project says which build it wants{why}\nPass {}.",
+            parts.len(),
+            builds(&parts)?
         ));
     };
     let has = having(fetch, &parts, target).map_err(e)?;
@@ -269,9 +284,10 @@ fn add_set(
     }
     if take.is_empty() {
         return fail(format!(
-            "{name} has no {} build yet: none of its {} parts do. Pass {WEB} for the builds it has.",
+            "{name} has no {} build yet: none of its {} parts do. It has others: pass {}.",
             build_name(target),
-            missing.len()
+            missing.len(),
+            builds(&missing)?
         ));
     }
     let reason = match detected {
