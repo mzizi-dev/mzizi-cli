@@ -269,15 +269,19 @@ fn act(step: &Step, root: &Path, path: &str, env: &crate::Env) -> (bool, String)
     match &step.action {
         Action::Run(command) => shell(command, &root.join(&step.dir), path),
         Action::Missing(why) => (false, why.clone()),
-        // The language driver writes to the process's own streams, so it gets a process.
-        Action::Language(command, dir) => match std::env::current_exe() {
-            Ok(exe) => collect(
-                Command::new(exe)
-                    .args([command, dir.as_str()])
-                    .current_dir(root),
-            ),
-            Err(e) => (false, e.to_string()),
-        },
+        // The language driver writes to the process's own streams, so it gets a process: this same
+        // program again. The path decides nothing about trust: who can change it runs it already.
+        Action::Language(command, dir) => {
+            let exe = std::env::current_exe(); // nosemgrep: rust.lang.security.current-exe.current-exe
+            match exe {
+                Ok(exe) => collect(
+                    Command::new(exe)
+                        .args([command, dir.as_str()])
+                        .current_dir(root),
+                ),
+                Err(e) => (false, e.to_string()),
+            }
+        }
         Action::Floor(paths) => {
             // Mzizi's own parts are held to the floor where they are made.
             let mut args = paths.clone();
