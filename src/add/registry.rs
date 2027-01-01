@@ -442,7 +442,10 @@ pub fn look_up(
     });
     let (ui, rs, astro) = (ui?, rs?, astro?);
     let mut found: Vec<Target> = Vec::new();
-    if let Some(ui) = &ui {
+    // A part that is only in Rust lists its `.rs` here too; its build is the crate.
+    let only_rust =
+        |i: &RegistryItem| rs.is_some() && i.files.iter().all(|f| f.path.ends_with(".rs"));
+    if let Some(ui) = ui.as_ref().filter(|i| !only_rust(i)) {
         let paths: Vec<&str> = ui.files.iter().map(|f| f.path.as_str()).collect();
         found.extend(declared_types(&paths));
     }
@@ -787,6 +790,15 @@ mod tests {
             vec![Target::Mzizi, Target::Tsx, Target::Astro]
         );
     }
+    #[test]
+    fn a_part_that_is_only_in_rust_is_not_offered_to_a_react_project() {
+        let rust = json!({"name": "docs-shell", "files": [{"path": "n7-shell/docs-shell.rs"}]});
+        let f = FakeFetch::default()
+            .with(&ui("docs-shell"), rust.clone())
+            .with(&format!("{ORIGIN}/v1/rs/docs-shell"), rust);
+        assert_eq!(look_up(&f, "docs-shell").unwrap().0, [Target::Mzizi]);
+    }
+
     #[test]
     fn look_up_treats_a_non_404_failure_as_an_error_not_absence() {
         let mut f = FakeFetch::default();
