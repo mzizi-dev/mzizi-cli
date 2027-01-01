@@ -50,6 +50,17 @@ impl Target {
         }
     }
 
+    /// The project this is for, in the words a person uses: "an Astro".
+    pub fn project(self) -> &'static str {
+        match self {
+            Target::Mzizi => "a Rust",
+            Target::Tsx => "a React",
+            Target::Astro => "an Astro",
+            Target::Swift => "a Swift",
+            Target::Kotlin => "a Kotlin",
+        }
+    }
+
     /// The registry route segment. Native types are declared by `/v1/ui/` files.
     pub fn route(self) -> &'static str {
         match self {
@@ -280,7 +291,7 @@ pub fn detect_target(root: &Path) -> TargetDetection {
         return TargetDetection {
             target: Some(Target::Astro),
             reason: format!(
-                "Astro project ({}); installs pure .astro into {ASTRO_INSTALL_DIR}/",
+                "Astro project ({}); installs into {ASTRO_INSTALL_DIR}/",
                 astro_config.copied().unwrap_or("astro in package.json")
             ),
         };
@@ -307,7 +318,7 @@ pub fn detect_target(root: &Path) -> TargetDetection {
     if has_components_json {
         return TargetDetection {
             target: Some(Target::Tsx),
-            reason: "components.json present (shadcn-configured project)".into(),
+            reason: "components.json present".into(),
         };
     }
     if has_react {

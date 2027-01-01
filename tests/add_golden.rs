@@ -241,7 +241,7 @@ fn swift_tokens_install_with_no_flag() {
     let d = project(&[]);
     let r = run(d.path(), &["mzizi-tokens-swift"]);
     r.result.unwrap();
-    assert!(r.out.contains("target swift"));
+    assert!(r.out.contains("a Swift project"));
     assert_eq!(
         std::fs::read_to_string(d.path().join("lib/tokens/mzizi-tokens-swift.swift")).unwrap(),
         recorded_content("v1/ui/mzizi-tokens-swift.json", 0)
@@ -357,7 +357,7 @@ fn installs_the_only_type_a_native_item_has_with_no_flag() {
     let d = project(&[("package.json", r#"{"name":"app"}"#)]);
     let r = run_with(&f, d.path(), &["mzizi-tokens-swift", "--dry-run"]);
     r.result.unwrap();
-    assert!(r.out.contains("target swift"));
+    assert!(r.out.contains("a Swift project"));
     assert!(r.out.contains("lib/tokens/mzizi-tokens-swift.swift"));
 }
 

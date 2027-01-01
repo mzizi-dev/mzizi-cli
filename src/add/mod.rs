@@ -108,7 +108,11 @@ pub fn cmd_add_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> Resu
             Choice::Error(m) => return fail(m),
             Choice::Chosen { target, reason } => (target, reason),
         };
-        writeln!(io.err, "{name}: type {target} ({reason})")?;
+        writeln!(
+            io.err,
+            "{name}: for {} project ({reason})",
+            target.project()
+        )?;
         if target == Target::Mzizi {
             writeln!(io.out, "mz add {name} — the {} crate", kit.krate)?;
             if dry_run {
@@ -227,12 +231,8 @@ fn add_one(
     };
     writeln!(
         io.err,
-        "{name}: type {target} ({reason}); available: {}",
-        available
-            .iter()
-            .map(|t| t.as_str())
-            .collect::<Vec<_>>()
-            .join(", ")
+        "{name}: a Mzizi component for {} project ({reason})",
+        target.project()
     )?;
     install(name, &[name.to_string()], &[], target, flags, io, fetch)?;
     Ok(())
@@ -286,8 +286,8 @@ fn add_set(
     }
     if take.is_empty() {
         return fail(format!(
-            "{name} has no {} build yet: none of its {} parts do. It has others: pass {}.",
-            build_name(target),
+            "{name} is not ready for {} project yet: none of its {} parts are. It has others: pass {}.",
+            target.project(),
             missing.len(),
             builds(&missing)?
         ));
@@ -298,7 +298,8 @@ fn add_set(
     };
     writeln!(
         io.err,
-        "{name}: a set, type {target} ({reason}); {} of {} parts",
+        "{name}: a set of Mzizi components for {} project ({reason}); {} of {} parts",
+        target.project(),
         take.len(),
         take.len() + missing.len()
     )?;
@@ -310,17 +311,6 @@ fn add_set(
         )?;
     }
     Ok(())
-}
-
-/// A type in the words a person uses for it.
-fn build_name(target: Target) -> &'static str {
-    match target {
-        Target::Mzizi => "Rust",
-        Target::Tsx => "React",
-        Target::Astro => "Astro",
-        Target::Swift => "Swift",
-        Target::Kotlin => "Kotlin",
-    }
 }
 
 /// Resolve, show and apply one plan for `parts`. Answers with the crates it asks for.
@@ -381,8 +371,8 @@ fn install(
     if !missing.is_empty() {
         writeln!(
             io.out,
-            "\nNo {} build yet, so left out: {}",
-            build_name(target),
+            "\nNot ready for {} project yet, so left out: {}",
+            target.project(),
             missing.join(", ")
         )?;
     }

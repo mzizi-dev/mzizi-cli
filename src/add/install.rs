@@ -275,7 +275,10 @@ pub fn render_plan(plan: &InstallPlan, root_name: &str, overwrite: bool) -> Stri
         (true, false) => "skip (exists)",
     };
     let mut lines: Vec<String> = Vec::new();
-    lines.push(format!("mz add {root_name} — target {}", plan.target));
+    lines.push(format!(
+        "mz add {root_name}: Mzizi components for {} project",
+        plan.target.project()
+    ));
     lines.push(String::new());
     let deps = plan
         .items
