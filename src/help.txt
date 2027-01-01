@@ -16,6 +16,10 @@ COMMANDS
                            registry serves: Mzizi first, TypeScript second,
                            native (Swift, Kotlin) where they exist. No API key
                            and no sign-in — the component registry is public.
+                           `add profile` takes a whole set: shell, profile,
+                           chat, tasks, payments or events. The stylesheets come
+                           too, in styles/mzizi/; load its index.css once. What
+                           was written is recorded in mz.lock.
                            `add resilience`, `add chaos` and `add harness`
                            install that library for the project's language.
   floor [path...]          Enforce the Bundu spacing floor (14px inset, 7px

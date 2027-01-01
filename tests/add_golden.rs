@@ -405,10 +405,11 @@ fn the_http_transport_reaches_a_local_server_through_the_base_override() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let server = std::thread::spawn(move || {
-        // button's three type probes, its closure (button, ui-variants), nothing else is fetched
+        // button's three type probes, its closure (button, ui-variants) and Mzizi's values, which
+        // this registry does not have; nothing else is fetched
         // before the first write; serve until the test drops the listener's accept loop.
         listener.set_nonblocking(false).unwrap();
-        for stream in listener.incoming().take(5) {
+        for stream in listener.incoming().take(6) {
             let mut s = stream.unwrap();
             let mut buf = [0u8; 4096];
             let n = s.read(&mut buf).unwrap();
@@ -442,7 +443,7 @@ fn the_http_transport_reaches_a_local_server_through_the_base_override() {
         cwd: d.path().to_path_buf(),
         env,
     };
-    // 3 probes + 2 closure documents = 5 requests; --dry-run stops before crates.io.
+    // 3 probes + 2 closure documents + the values = 6 requests; --dry-run stops before crates.io.
     cmd_add_with(
         &["button".to_string(), "--dry-run".to_string()],
         &mut io,

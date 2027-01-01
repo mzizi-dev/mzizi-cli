@@ -5,6 +5,7 @@ The Mzizi CLI, in Rust. One binary, `mz`. Start with a component:
 ```sh
 npx @nyuchi/mzizi-cli add button    # one shot, no install
 mz add button                       # once it is installed
+mz add profile                      # a whole set: every part of a profile page, with its styles
 ```
 
 `mz add` reads the Mzizi registry at api.mzizi.dev, works out what your project is (Rust, React,
@@ -13,7 +14,7 @@ API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.d
 
 | Command                                                                           | What it does                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `mz add <name...>`                                                                | Installs registry components, or the `resilience`, `chaos` or `harness` library          |
+| `mz add <name...>`                                                                | Installs components or a whole set, or the `resilience`, `chaos` or `harness` library    |
 | `mz floor [path...]`                                                              | Checks your source against the Bundu spacing floor                                       |
 | `mz chaos run <plan.json>`                                                        | Breaks a service's dependency on purpose, from a seed, and says whether the service held |
 | `mz check`, `fix`, `contract`, `outline`, `hash`, `ir`, `build`, `run`, `harness` | The Mzizi language, on `.mz` files                                                       |
@@ -21,6 +22,32 @@ API key. **The full guide is [docs.mzizi.dev/toolchain/cli](https://docs.mzizi.d
 
 `mz <command> --help` describes each one. This repository is public, Apache-2.0, and a Bundu
 Foundation project. `mz` is on npm as `@nyuchi/mzizi-cli` and on crates.io as `mzizi-cli`.
+
+## Sets
+
+A set is a whole piece of an app: `shell`, `profile`, `chat`, `tasks`, `payments` or `events`. In an
+Astro project:
+
+```sh
+mz add profile
+```
+
+writes the parts to `src/components/mzizi/` and the stylesheets they need to `src/styles/mzizi/`,
+with Mzizi's colours and spacing if the project has none. Load the styles once, in your layout:
+
+```astro
+---
+import "../styles/mzizi/index.css";
+import ProfileCard from "../components/mzizi/mzizi-profile-card.astro";
+---
+<ProfileCard name="Tariro Moyo" handle="@tariro" detail="Mutare" switchHref="/settings" />
+```
+
+A React project gets the same set as `.tsx` in `components/ui/`, and a Rust project gets the crate's
+`cargo add` line. Only the parts that have a build for your project are installed; the rest are named.
+
+`mz add` keeps a record in `mz.lock`: which file came from which part, and a fingerprint of it as it
+was written. Commit it. A file you have changed is never replaced unless you pass `--overwrite`.
 
 ## Chaos runs
 
