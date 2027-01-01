@@ -123,13 +123,16 @@ static VAR: LazyLock<Regex> =
 
 /// True when `css` is a copy of Mzizi's whole sheet, and not a few values of it.
 pub fn is_whole_copy(css: &str, themes: &Themes) -> bool {
+    let Some(light) = themes.get("light") else {
+        return false;
+    };
+    // A sheet can have many tokens of its own; only Mzizi's count.
     let here: BTreeSet<String> = declarations(css)
         .into_iter()
-        .filter(|d| d.theme == "light")
+        .filter(|d| d.theme == "light" && light.contains_key(&d.name))
         .map(|d| d.name)
         .collect();
-    let light = themes.get("light").map_or(0, BTreeMap::len);
-    here.len() * 2 > light
+    here.len() * 2 > light.len()
 }
 
 /// What to change in `css`. `known` is every token the project defines anywhere: a new value that
@@ -247,6 +250,16 @@ mod tests {
     fn a_value_mzizi_never_had_is_the_projects_own() {
         let css = ":root { --background: #123456 }";
         assert!(changes(css, &themes(), &defined(css)).is_empty());
+    }
+
+    #[test]
+    fn a_sheet_with_many_tokens_of_its_own_is_not_a_copy_of_mzizis() {
+        let own = ":root { --background: #faf9f5; --a: 1; --b: 2; --c: 3; --d: 4 }";
+        assert!(!is_whole_copy(own, &themes()));
+        assert!(is_whole_copy(
+            ":root { --background: #faf9f5; --base: #fff }",
+            &themes()
+        ));
     }
 
     #[test]
