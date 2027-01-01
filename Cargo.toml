@@ -43,6 +43,7 @@ reqwest = { version = "0.13", default-features = false, features = [
 ] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
 zeroize = "1"
 url = "2"
 mzizi-chaos-engine = "0.27"

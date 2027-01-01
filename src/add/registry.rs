@@ -176,6 +176,9 @@ pub struct RegistryItem {
     /// The build target the document names (read only for `astro` and a retired `dioxus`).
     #[serde(default, deserialize_with = "lenient_opt_string")]
     pub target: Option<String>,
+    /// What it is filed under; a set says `sets`.
+    #[serde(default, deserialize_with = "lenient_strings")]
+    pub categories: Vec<String>,
     /// npm package dependencies.
     #[serde(default, deserialize_with = "lenient_strings")]
     pub dependencies: Vec<String>,
@@ -192,6 +195,60 @@ pub struct RegistryItem {
     /// The files.
     #[serde(default, deserialize_with = "lenient_files")]
     pub files: Vec<RegistryFile>,
+}
+
+impl RegistryItem {
+    /// True for a set (`mz add profile`): no file of its own, only parts.
+    pub fn is_set(&self) -> bool {
+        self.files.is_empty() && self.categories.iter().any(|c| c == "sets")
+    }
+    /// The names of the parts, in the set's own order.
+    pub fn parts(&self) -> Vec<String> {
+        self.registry_dependencies
+            .iter()
+            .filter_map(|u| u.rsplit('/').next())
+            .map(str::to_string)
+            .collect()
+    }
+}
+
+/// The document at `url`, or `None` when the registry has none. Any other failure is an error.
+pub fn find_item(fetch: &dyn Fetch, url: &str) -> Result<Option<RegistryItem>, String> {
+    let res = fetch.get(url, UA, Duration::from_secs(30))?;
+    if res.status == 404 {
+        return Ok(None);
+    }
+    if !(200..300).contains(&res.status) {
+        return Err(format!("HTTP {} from {url}", res.status));
+    }
+    serde_json::from_str(&res.body)
+        .map(Some)
+        .map_err(|e| format!("{url} returned invalid JSON: {e}"))
+}
+
+/// Which of `names` have a build for `target`, asked side by side, in the order given.
+pub fn having(fetch: &dyn Fetch, names: &[String], target: Target) -> Result<Vec<bool>, String> {
+    let mut found = Vec::with_capacity(names.len());
+    for group in names.chunks(8) {
+        let answers: Vec<Result<bool, String>> = std::thread::scope(|s| {
+            let asked: Vec<_> = group
+                .iter()
+                .map(|n| {
+                    s.spawn(move || {
+                        find_item(fetch, &registry_item_url(n, target)).map(|i| i.is_some())
+                    })
+                })
+                .collect();
+            asked
+                .into_iter()
+                .map(|h| h.join().expect("probe thread"))
+                .collect()
+        });
+        for a in answers {
+            found.push(a?);
+        }
+    }
+    Ok(found)
 }
 
 // The TypeScript client never validated a document beyond `name`; a field of the wrong type
@@ -316,10 +373,20 @@ pub fn resolve_closure(
     root_url: &str,
     max_items: usize,
 ) -> Result<Vec<ResolvedItem>, String> {
+    resolve_closures(fetch, &[root_url.to_string()], max_items)
+}
+
+/// [`resolve_closure`] over several roots at once: what two of them share is fetched once.
+pub fn resolve_closures(
+    fetch: &dyn Fetch,
+    roots: &[String],
+    max_items: usize,
+) -> Result<Vec<ResolvedItem>, String> {
+    let root_url = roots.first().map_or("", String::as_str);
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut order: Vec<ResolvedItem> = Vec::new();
     let mut queue: VecDeque<(String, Vec<String>)> = VecDeque::new();
-    queue.push_back((root_url.to_string(), Vec::new()));
+    queue.extend(roots.iter().map(|r| (r.clone(), Vec::new())));
 
     while let Some((raw, required_by)) = queue.pop_front() {
         let url = assert_fetchable_url(&raw, &required_by)?;
@@ -363,36 +430,23 @@ pub fn resolve_closure(
 /// Which types does the registry have for `name`? Probes `/ui/` (its files say whether it is
 /// TypeScript, Swift or Kotlin), `/rs/` and `/astro/`. A 404 means "not that type"; any other
 /// failure is an error, never read as "absent".
-pub fn available_types(fetch: &dyn Fetch, name: &str) -> Result<Vec<Target>, String> {
-    let probe = |target: Target| -> Result<Option<Value>, String> {
-        let url = registry_item_url(name, target);
-        let res = fetch.get(&url, UA, Duration::from_secs(30))?;
-        if res.status == 404 {
-            return Ok(None);
-        }
-        if !(200..300).contains(&res.status) {
-            return Err(format!("HTTP {} from {url}", res.status));
-        }
-        serde_json::from_str(&res.body)
-            .map(Some)
-            .map_err(|e| format!("{url} returned invalid JSON: {e}"))
-    };
+/// The `/ui/` document it read on the way comes too: a set is named there.
+pub fn look_up(
+    fetch: &dyn Fetch,
+    name: &str,
+) -> Result<(Vec<Target>, Option<RegistryItem>), String> {
+    let probe = |target: Target| find_item(fetch, &registry_item_url(name, target));
     let [ui, rs, astro] = std::thread::scope(|s| {
         let hs = [Target::Tsx, Target::Mzizi, Target::Astro].map(|t| s.spawn(move || probe(t)));
         hs.map(|h| h.join().expect("probe thread"))
     });
     let (ui, rs, astro) = (ui?, rs?, astro?);
     let mut found: Vec<Target> = Vec::new();
-    if let Some(ui) = ui {
-        let paths: Vec<&str> = ui
-            .get("files")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .map(|f| f.get("path").and_then(Value::as_str).unwrap_or(""))
-                    .collect()
-            })
-            .unwrap_or_default();
+    // A part that is only in Rust lists its `.rs` here too; its build is the crate.
+    let only_rust =
+        |i: &RegistryItem| rs.is_some() && i.files.iter().all(|f| f.path.ends_with(".rs"));
+    if let Some(ui) = ui.as_ref().filter(|i| !only_rust(i)) {
+        let paths: Vec<&str> = ui.files.iter().map(|f| f.path.as_str()).collect();
         found.extend(declared_types(&paths));
     }
     if rs.is_some() {
@@ -401,10 +455,11 @@ pub fn available_types(fetch: &dyn Fetch, name: &str) -> Result<Vec<Target>, Str
     if astro.is_some() {
         found.push(Target::Astro);
     }
-    Ok(super::target::TARGETS
+    let types = super::target::TARGETS
         .into_iter()
         .filter(|t| found.contains(t))
-        .collect())
+        .collect();
+    Ok((types, ui))
 }
 
 /// The URL for a named component on a type, for the root request.
@@ -722,7 +777,7 @@ mod tests {
 
     // Beyond the vitest suite: availableTypes and crateExists were untested in TS.
     #[test]
-    fn available_types_reads_the_three_routes_in_order() {
+    fn look_up_reads_the_three_routes_in_order() {
         let f = FakeFetch::default()
             .with(
                 &ui("button"),
@@ -731,19 +786,24 @@ mod tests {
             .with(&format!("{ORIGIN}/v1/rs/button"), leaf("button"))
             .with(&format!("{ORIGIN}/v1/astro/button"), leaf("button"));
         assert_eq!(
-            available_types(&f, "button").unwrap(),
+            look_up(&f, "button").unwrap().0,
             vec![Target::Mzizi, Target::Tsx, Target::Astro]
         );
     }
     #[test]
-    fn available_types_treats_a_non_404_failure_as_an_error_not_absence() {
+    fn a_part_that_is_only_in_rust_is_not_offered_to_a_react_project() {
+        let rust = json!({"name": "docs-shell", "files": [{"path": "n7-shell/docs-shell.rs"}]});
+        let f = FakeFetch::default()
+            .with(&ui("docs-shell"), rust.clone())
+            .with(&format!("{ORIGIN}/v1/rs/docs-shell"), rust);
+        assert_eq!(look_up(&f, "docs-shell").unwrap().0, [Target::Mzizi]);
+    }
+
+    #[test]
+    fn look_up_treats_a_non_404_failure_as_an_error_not_absence() {
         let mut f = FakeFetch::default();
         f.docs.insert(ui("button"), (500, "boom".into()));
-        assert!(
-            available_types(&f, "button")
-                .unwrap_err()
-                .contains("HTTP 500")
-        );
+        assert!(look_up(&f, "button").unwrap_err().contains("HTTP 500"));
     }
     #[test]
     fn crate_lookup_distinguishes_missing_from_unknown() {

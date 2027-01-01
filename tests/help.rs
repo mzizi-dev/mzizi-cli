@@ -5,7 +5,8 @@
 use std::process::Command;
 
 const OWN: &[&str] = &[
-    "add", "floor", "chaos", "explore", "plan", "chat", "login", "logout", "whoami",
+    "add", "update", "ready", "floor", "chaos", "explore", "plan", "chat", "login", "logout",
+    "whoami",
 ];
 const LANGUAGE: &[&str] = &[
     "check", "fix", "contract", "outline", "hash", "ir", "build", "run", "harness",

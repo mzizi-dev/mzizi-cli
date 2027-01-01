@@ -14,8 +14,8 @@ pub fn wants_help(args: &[String]) -> bool {
 
 /// Every command `mz` knows, in the order the help lists them.
 pub const COMMANDS: &[&str] = &[
-    "add", "floor", "chaos", "explore", "plan", "chat", "login", "logout", "whoami", "help",
-    "version",
+    "add", "update", "ready", "floor", "chaos", "explore", "plan", "chat", "login", "logout",
+    "whoami", "help", "version",
 ];
 
 /// The usage text for one command, or `None` when `command` is not one we know.

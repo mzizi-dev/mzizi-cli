@@ -14,6 +14,8 @@ pub mod floor;
 pub mod fundi;
 pub mod lang;
 pub mod pathsafe;
+pub mod ready;
+pub mod update;
 pub mod usage;
 
 use std::collections::HashMap;

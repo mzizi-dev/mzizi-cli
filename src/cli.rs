@@ -2,7 +2,7 @@
 //! (`--type=v`, `--exclude dir`, unknown `--x` as bare flags) and its exact error
 //! strings are the parity target, and a derive parser would change both.
 
-use crate::{CliError, Io, Result, VERSION, add, chaos, floor, fundi};
+use crate::{CliError, Io, Result, VERSION, add, chaos, floor, fundi, ready, update};
 
 /// The `--help` text.
 pub const HELP: &str = include_str!("help.txt");
@@ -28,6 +28,8 @@ pub fn run(argv: &[String], io: &mut Io<'_>) -> Result<()> {
         "help" | "--help" | "-h" => io.out.write_all(HELP.as_bytes())?,
         "version" | "--version" | "-v" => writeln!(io.out, "{VERSION}")?,
         "add" => add::cmd_add(rest, io)?,
+        "update" => update::cmd_update(rest, io)?,
+        "ready" => ready::cmd_ready(rest, io)?,
         "floor" => floor::cmd_check(rest, io)?,
         "check" if matches!(io.env.get("MZ_INVOKED_AS"), Some("mzizi" | "fundi")) => {
             floor::cmd_check(rest, io)?

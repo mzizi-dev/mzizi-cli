@@ -1,4 +1,4 @@
-mz add button — target tsx
+mz add button: Mzizi components for a React project
 
 2 registry item(s), 1 pulled in as dependencies
   - ui-variants  (required by button)

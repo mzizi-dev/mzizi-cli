@@ -6,6 +6,7 @@ or `No issue: <reason>`) and adds an entry under `## [Unreleased]` in `CHANGELOG
 Before you push, run the same gate CI runs:
 
 ```sh
+cargo run -- ready          # all of it, or one by one:
 cargo fmt -- --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked

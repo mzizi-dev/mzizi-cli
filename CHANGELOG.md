@@ -4,6 +4,37 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Added — `mz ready` runs every check before a push (2027-01-01)
+
+Closes #47.
+
+- **`mz ready`** runs the format, lint, type, test and build checks a project has, side by side, on your own computer. A Vite+ project gets `vp check` and `vp test`, Rust gets `cargo fmt`, `clippy` and `test`, `.mz` files get `mz check` and `mz contract`, and a project with `mz.lock` gets the spacing floor on its own files.
+- **The project's own scripts come first**, by the names the shared GitHub workflow reads: `ci:prepare`, `ci:check`, `ci:test` or `test`, `ci:build` or `build`.
+- **`--fix`** puts right what the tools can, **`--list`** shows the commands, **`--only`** and **`--skip`** choose, and **`--hook`** adds a git hook that checks before each push. A hook that is there is never replaced.
+- **A commit that passed is not checked again** with `--once`. Nothing is installed and nothing leaves the computer.
+
+### Added — `mz update` finds what is old and replaces it (2027-01-01)
+
+Refs #44, mzizi-dev/mzizi-registry#976.
+
+- **`mz update`** lists the Mzizi parts, token values and styles in a project that are old, with the size of each change. `--diff` shows every line, `--write` makes the changes and `--check` fails a CI run.
+- **It keeps what a person changed.** A file is replaced only when it is exactly a version Mzizi released, by `mz.lock` or by the registry's record of every past version, so a project from before `mz.lock` is covered. Formatting does not count as a change.
+- **Old values** in a project's own stylesheet are replaced theme by theme, and a token the new values need comes along. A value Mzizi never had is left alone.
+- **Rust.** A Mzizi crate whose requirement stops short of the newest version, or whose `Cargo.lock` is behind, is named with the command that brings it.
+- **A folder with no project** is an error, so `--check` in the wrong folder does not pass.
+- **Banned styles**, token names that are gone and parts with a new name are listed for a person, with what to use instead.
+
+### Added — whole sets by name, with their styles (2027-01-01)
+
+Refs #44, mzizi-dev/mzizi-registry#976.
+
+- **`mz add profile` takes a whole set**: `shell`, `profile`, `chat`, `tasks`, `payments` or `events`. The sets live in the registry, so they change without a release here. A set installs the parts that have a build for the project (Astro, Rust or React) and names those that do not.
+- **Styles arrive too.** A part's stylesheets go to `styles/mzizi/`, with Mzizi's values when the project has none, and the values under their Tailwind names when it uses Tailwind. `mz` keeps `styles/mzizi/index.css`; the app loads that one file once, and `mz` says where.
+- **No Tailwind needed.** In a project without it, `styles/mzizi/classes.css` holds the styles of the classes the installed parts use, and no others. The registry compiles them once, with Lightning CSS.
+- **One word for a part: a Mzizi component.** `mz add` picks the build that fits the project and does not ask. A project with a `Cargo.toml` and a `package.json` no longer has to say which, unless it draws with Mzizi in Rust and in React both. It names Rust, Astro or React only when a part is not ready for the project.
+- **Files land where `@/` points.** A project whose `@/` is `src/` gets `src/components/ui/`, not `components/ui/`.
+- **`mz.lock`** records each file, the part it came from and a fingerprint of it as it was written. Commit it.
+
 ### Security — `zbus` moves past RUSTSEC-2026-0752 (2027-01-01)
 
 Refs mzizi-dev/mzizi-registry#967. `zbus` is 6.12.0. It reaches the system keychain on Linux, where `mz login` keeps a token; the old version could stop answering. It ships with the next release.

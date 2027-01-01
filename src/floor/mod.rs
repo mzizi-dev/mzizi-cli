@@ -50,6 +50,9 @@ const LINE_COMMENT_EXTENSIONS: &[&str] = &[
     ".scss",
 ];
 
+/// How the error begins when the paths hold nothing the floor reads.
+pub(crate) const NO_FILES: &str = "no files to check";
+
 const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Options of [`check_project`].
@@ -382,7 +385,7 @@ pub fn check_project(options: &CheckOptions) -> std::result::Result<CheckReport,
         // A gate that read nothing must not look like a pass.
         if named {
             return Err(CheckError::Usage(format!(
-                "no files to check under {} (reads {})",
+                "{NO_FILES} under {} (reads {})",
                 paths.join(", "),
                 CHECK_EXTENSIONS.join(" ")
             )));

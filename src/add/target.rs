@@ -50,6 +50,17 @@ impl Target {
         }
     }
 
+    /// The project this is for, in the words a person uses: "an Astro".
+    pub fn project(self) -> &'static str {
+        match self {
+            Target::Mzizi => "a Rust",
+            Target::Tsx => "a React",
+            Target::Astro => "an Astro",
+            Target::Swift => "a Swift",
+            Target::Kotlin => "a Kotlin",
+        }
+    }
+
     /// The registry route segment. Native types are declared by `/v1/ui/` files.
     pub fn route(self) -> &'static str {
         match self {
@@ -280,40 +291,43 @@ pub fn detect_target(root: &Path) -> TargetDetection {
         return TargetDetection {
             target: Some(Target::Astro),
             reason: format!(
-                "Astro project ({}); installs pure .astro into {ASTRO_INSTALL_DIR}/",
+                "{}; its files go to {ASTRO_INSTALL_DIR}/",
                 astro_config.copied().unwrap_or("astro in package.json")
             ),
         };
     }
-    if has_cargo && (pkg.is_some() || has_components_json) {
+    // A Cargo.toml beside a React app is most often a desktop shell or a wasm module, and a
+    // package.json beside a Rust app is most often tooling. So the part goes to the side that
+    // draws the pages. Only a project that draws with both has to say.
+    let react = if has_components_json {
+        Some("components.json present")
+    } else if has_react {
+        Some("react or next in package.json")
+    } else {
+        None
+    };
+    if has_cargo && react.is_some() {
+        let rust_draws = std::fs::read_to_string(abs.join("Cargo.toml")).is_ok_and(|t| {
+            t.lines()
+                .any(|l| l.trim_start().starts_with("mzizi-") || l.contains("dependencies.mzizi-"))
+        });
+        if rust_draws {
+            return TargetDetection {
+                target: None,
+                reason: "this project draws in Rust (Cargo.toml has a mzizi crate) and in React. Say which one this part is for: --type mzizi for Rust, --type tsx for React.".into(),
+            };
+        }
+    }
+    if let Some(reason) = react {
         return TargetDetection {
-            target: None,
-            reason: format!(
-                "both Cargo.toml and {} are present, so the target is genuinely ambiguous. Pass --type mzizi or --type tsx; guessing here is how a .tsx lands in a Cargo crate.",
-                if pkg.is_some() {
-                    "package.json"
-                } else {
-                    "components.json"
-                }
-            ),
+            target: Some(Target::Tsx),
+            reason: reason.into(),
         };
     }
     if has_cargo {
         return TargetDetection {
             target: Some(Target::Mzizi),
-            reason: "Cargo.toml present and no package.json".into(),
-        };
-    }
-    if has_components_json {
-        return TargetDetection {
-            target: Some(Target::Tsx),
-            reason: "components.json present (shadcn-configured project)".into(),
-        };
-    }
-    if has_react {
-        return TargetDetection {
-            target: Some(Target::Tsx),
-            reason: "react or next in package.json dependencies".into(),
+            reason: "Cargo.toml present, and no React or Astro".into(),
         };
     }
     if abs.join("Package.swift").exists() {
@@ -378,13 +392,21 @@ mod tests {
         assert_eq!(d.target, Some(Target::Tsx));
     }
     #[test]
-    fn refuses_when_cargo_toml_sits_beside_package_json() {
-        let d = det(&[
-            ("Cargo.toml", "[package]\nname=\"x\"\n"),
-            ("package.json", "{}"),
+    fn a_cargo_toml_beside_a_package_json_goes_to_the_side_that_draws_the_pages() {
+        let cargo = ("Cargo.toml", "[package]\nname=\"x\"\n");
+        let react = ("package.json", r#"{"dependencies":{"react":"^19"}}"#);
+        assert_eq!(
+            det(&[cargo, ("package.json", "{}")]).target,
+            Some(Target::Mzizi)
+        );
+        assert_eq!(det(&[cargo, react]).target, Some(Target::Tsx));
+        // It draws with both, so only the person knows.
+        let both = det(&[
+            ("Cargo.toml", "[dependencies]\nmzizi-roots = \"0.29\"\n"),
+            react,
         ]);
-        assert_eq!(d.target, None);
-        assert!(d.reason.to_lowercase().contains("ambiguous"));
+        assert_eq!(both.target, None);
+        assert!(both.reason.contains("--type mzizi") && both.reason.contains("--type tsx"));
     }
     #[test]
     fn targets_astro_for_an_astro_project() {

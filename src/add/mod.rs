@@ -1,15 +1,20 @@
 //! `add`: registry resolution, target detection, install plans. Port of `registry.ts`,
 //! `target.ts`, `install.ts` and the `add` case of `cli.ts`.
 
+pub mod classes;
 pub mod install;
 pub mod kit;
+pub mod layout;
+pub mod lock;
 pub mod registry;
+pub mod styles;
 pub mod target;
 
 use crate::{CliError, Io, Result};
-use install::{apply_plan, build_install_plan, render_plan};
+use install::{Project, apply_plan, plan_for, render_plan};
 use registry::{
-    CrateLookup, Fetch, HttpFetch, available_types, crate_lookup, item_url_for, resolve_closure,
+    CrateLookup, Fetch, HttpFetch, RegistryItem, crate_lookup, find_item, having, item_url_for,
+    look_up, resolve_closures,
 };
 use target::{
     Choice, Target, TargetDetection, choose_target, detect_target, parse_target, targets_joined,
@@ -67,7 +72,11 @@ pub fn cmd_add_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> Resu
     if names.is_empty() {
         return fail("add requires at least one component name, e.g. `mz add button`");
     }
-    let (dry_run, overwrite) = (flags.contains(&"--dry-run"), flags.contains(&"--overwrite"));
+    let flags = Flags {
+        dry_run: flags.contains(&"--dry-run"),
+        overwrite: flags.contains(&"--overwrite"),
+    };
+    let dry_run = flags.dry_run;
 
     // An explicit wrong value is a usage error, not a silent fallback.
     let mut requested: Option<Target> = None;
@@ -91,15 +100,7 @@ pub fn cmd_add_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> Resu
 
     for name in names {
         let Some(kit) = kit::find(name) else {
-            add_one(
-                name,
-                requested,
-                detected.as_ref(),
-                dry_run,
-                overwrite,
-                io,
-                fetch,
-            )?;
+            add_one(name, requested, detected.as_ref(), flags, io, fetch)?;
             continue;
         };
         let (target, reason) = match choose_target(name, &kit.types(), requested, detected.as_ref())
@@ -107,7 +108,11 @@ pub fn cmd_add_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> Resu
             Choice::Error(m) => return fail(m),
             Choice::Chosen { target, reason } => (target, reason),
         };
-        writeln!(io.err, "{name}: type {target} ({reason})")?;
+        writeln!(
+            io.err,
+            "{name}: for {} project ({reason})",
+            target.project()
+        )?;
         if target == Target::Mzizi {
             writeln!(io.out, "mz add {name} — the {} crate", kit.krate)?;
             if dry_run {
@@ -123,7 +128,7 @@ pub fn cmd_add_with(args: &[String], io: &mut Io<'_>, fetch: &dyn Fetch) -> Resu
         } else {
             // These items are plain TypeScript, so an Astro project takes them as they are.
             for item in kit.tsx {
-                add_one(item, Some(Target::Tsx), None, dry_run, overwrite, io, fetch)?;
+                add_one(item, Some(Target::Tsx), None, flags, io, fetch)?;
             }
         }
         if kit.word == "chaos" {
@@ -200,35 +205,187 @@ fn tell_crate(
     Ok(())
 }
 
-/// Install one registry component.
+/// How an install was asked for.
+#[derive(Clone, Copy)]
+struct Flags {
+    dry_run: bool,
+    overwrite: bool,
+}
+
+/// Install one name: a component, or a set of them.
 fn add_one(
     name: &str,
     requested: Option<Target>,
     detected: Option<&TargetDetection>,
-    dry_run: bool,
-    overwrite: bool,
+    flags: Flags,
     io: &mut Io<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
-    let available = available_types(fetch, name).map_err(e)?;
+    let (available, item) = look_up(fetch, name).map_err(e)?;
+    if let Some(set) = item.filter(RegistryItem::is_set) {
+        return add_set(name, &set, requested, detected, flags, io, fetch);
+    }
     let (target, reason) = match choose_target(name, &available, requested, detected) {
         Choice::Error(m) => return fail(m),
         Choice::Chosen { target, reason } => (target, reason),
     };
     writeln!(
         io.err,
-        "{name}: type {target} ({reason}); available: {}",
-        available
-            .iter()
-            .map(|t| t.as_str())
-            .collect::<Vec<_>>()
-            .join(", ")
+        "{name}: a Mzizi component for {} project ({reason})",
+        target.project()
     )?;
+    install(name, &[name.to_string()], &[], target, flags, io, fetch)?;
+    Ok(())
+}
 
+/// Install a set: every part that has a build in the project's language, in one plan. The parts
+/// that have none are named, and nothing is put in their place.
+fn add_set(
+    name: &str,
+    set: &RegistryItem,
+    requested: Option<Target>,
+    detected: Option<&TargetDetection>,
+    flags: Flags,
+    io: &mut Io<'_>,
+    fetch: &dyn Fetch,
+) -> Result<()> {
+    const BUILDS: [(Target, &str); 3] = [
+        (Target::Astro, "--type astro"),
+        (Target::Mzizi, "--type mzizi (Rust)"),
+        (Target::Tsx, "--type tsx (React)"),
+    ];
+    // The builds the set has, for a message that only names what works.
+    let builds = |parts: &[String]| -> Result<String> {
+        let mut out: Vec<&str> = Vec::new();
+        for (target, flag) in BUILDS {
+            if having(fetch, parts, target).map_err(e)?.contains(&true) {
+                out.push(flag);
+            }
+        }
+        Ok(out.join(" or "))
+    };
+    let parts = set.parts();
+    let found = requested.or_else(|| detected.and_then(|d| d.target));
+    let Some(target) = found else {
+        let why = detected.map_or(String::new(), |d| format!(": {}", d.reason));
+        return fail(format!(
+            "{name} is a set of {} parts, and nothing in this project says which build it wants{why}\nPass {}.",
+            parts.len(),
+            builds(&parts)?
+        ));
+    };
+    let has = having(fetch, &parts, target).map_err(e)?;
+    let has: Vec<bool> = match target {
+        // `/v1/ui/` answers for these, and no part of a set is Swift or Kotlin.
+        Target::Swift | Target::Kotlin => vec![false; parts.len()],
+        _ => has,
+    };
+    let (mut take, mut missing) = (Vec::new(), Vec::new());
+    for (part, has) in parts.into_iter().zip(has) {
+        if has { &mut take } else { &mut missing }.push(part);
+    }
+    if take.is_empty() {
+        return fail(format!(
+            "{name} is not ready for {} project yet: none of its {} parts are. It has others: pass {}.",
+            target.project(),
+            missing.len(),
+            builds(&missing)?
+        ));
+    }
+    let reason = match detected {
+        Some(d) => d.reason.as_str(),
+        None => "--type",
+    };
+    writeln!(
+        io.err,
+        "{name}: a set of Mzizi components for {} project ({reason}); {} of {} parts",
+        target.project(),
+        take.len(),
+        take.len() + missing.len()
+    )?;
+    let crates = install(name, &take, &missing, target, flags, io, fetch)?;
+    if crates.iter().any(|c| c == "mzizi-roots") && !flags.dry_run {
+        writeln!(
+            io.out,
+            "\nIts styles are in mzizi-roots. Serve them as one stylesheet:\n  let css = mzizi_roots::styles::for_set(\"{name}\");"
+        )?;
+    }
+    Ok(())
+}
+
+/// Resolve, show and apply one plan for `parts`. Answers with the crates it asks for.
+fn install(
+    name: &str,
+    parts: &[String],
+    missing: &[String],
+    target: Target,
+    flags: Flags,
+    io: &mut Io<'_>,
+    fetch: &dyn Fetch,
+) -> Result<Vec<String>> {
+    let Flags { dry_run, overwrite } = flags;
     // Resolve the whole closure before writing anything.
-    let items = resolve_closure(fetch, &item_url_for(name, target), 200).map_err(e)?;
-    let plan = build_install_plan(&items, target, &io.cwd).map_err(e)?;
+    let mut roots: Vec<String> = parts.iter().map(|p| item_url_for(p, target)).collect();
+    let mut items = resolve_closures(fetch, &roots, 400).map_err(e)?;
+
+    // A part is drawn with Mzizi's values, so a project that has none gets them too.
+    let folder = styles::folder(target);
+    let draws = items.iter().flat_map(|i| &i.item.files).any(|f| {
+        let to = f.target.as_deref().unwrap_or(&f.path);
+        to.ends_with(".tsx") || to.ends_with(".astro") || to.ends_with(".css")
+    });
+    let mut project = Project::default();
+    let mut own_tokens = None;
+    if folder.is_some() && draws {
+        project.alias = match target {
+            Target::Tsx => layout::alias_dir(&io.cwd),
+            _ => String::new(),
+        };
+        own_tokens = styles::own_tokens(&io.cwd);
+        let values = if own_tokens.is_some() {
+            None
+        } else if styles::uses_tailwind(&io.cwd) {
+            Some(styles::TAILWIND)
+        } else {
+            Some(styles::TOKENS)
+        };
+        if values != Some(styles::TOKENS) {
+            project.leave_out.push(styles::TOKENS.into());
+        }
+        if let Some(values) = values
+            && !items.iter().any(|i| i.item.name == values)
+        {
+            let url = item_url_for(values, target);
+            if find_item(fetch, &url).map_err(e)?.is_some() {
+                roots.push(url);
+                items = resolve_closures(fetch, &roots, 400).map_err(e)?;
+            } else {
+                // A registry from before the stylesheets were installable.
+                project.leave_out.clear();
+            }
+        }
+    }
+
+    let plan = plan_for(&items, target, &io.cwd, &project).map_err(e)?;
     writeln!(io.out, "{}", render_plan(&plan, name, overwrite))?;
+    if !missing.is_empty() {
+        writeln!(
+            io.out,
+            "\nNot ready for {} project yet, so left out: {}",
+            target.project(),
+            missing.join(", ")
+        )?;
+    }
+    let has_sheet = plan
+        .writes
+        .iter()
+        .any(|w| w.path.ends_with(".css") && styles::is_ours(&w.path));
+    if let (Some(path), true) = (&own_tokens, has_sheet) {
+        writeln!(
+            io.out,
+            "\nThis project has Mzizi's values already, in {path}, so they are not written again."
+        )?;
+    }
 
     if dry_run {
         if plan.writes.is_empty() {
@@ -242,11 +399,18 @@ fn add_one(
         } else {
             writeln!(io.out, "\nDry run — nothing was written.")?;
         }
-        return Ok(());
+        return Ok(Vec::new());
     }
 
     let result = apply_plan(&plan, &io.cwd, overwrite).map_err(e)?;
     writeln!(io.out, "\nWrote {} file(s).", result.written.len())?;
+    if !result.same.is_empty() {
+        writeln!(
+            io.out,
+            "{} file(s) were here already, the same as Mzizi's.",
+            result.same.len()
+        )?;
+    }
     if !result.skipped.is_empty() {
         write!(
             io.out,
@@ -259,6 +423,15 @@ fn add_one(
                 .collect::<String>()
         )?;
     }
+    if let Some(index) = styles::keep(&io.cwd, target, &project.alias, fetch).map_err(e)?
+        && !styles::is_loaded(&io.cwd)
+    {
+        writeln!(
+            io.out,
+            "\nStill to do — load the styles, once. {}",
+            styles::how_to_load(&io.cwd, &index)
+        )?;
+    }
     if !plan.npm_dependencies.is_empty() {
         writeln!(
             io.out,
@@ -269,5 +442,5 @@ fn add_one(
     for c in &plan.crates {
         tell_crate(name, &c.name, &c.registry, fetch, io)?;
     }
-    Ok(())
+    Ok(plan.crates.into_iter().map(|c| c.name).collect())
 }

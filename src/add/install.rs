@@ -9,6 +9,7 @@ use std::path::{Component, Path, PathBuf};
 
 use base64::Engine;
 
+use super::lock::{Entry, Lock, fingerprint};
 use super::registry::{RegistryCrate, RegistryFile, RegistryItem, ResolvedItem};
 use super::target::{Target, is_native_file, list_types};
 
@@ -77,7 +78,8 @@ pub fn resolve_within(root: &Path, rel: &str) -> Option<PathBuf> {
 
 /// Where a file lands: the document's `target`, else its `path`. Strips ONLY a leading `./`
 /// and shadcn's `~/`; a hostile `../../x` must reach the sandbox, not be normalised into it.
-fn destination_for(file: &RegistryFile) -> String {
+/// Where a file says it belongs, before the project's own layout is applied.
+pub fn destination_for(file: &RegistryFile) -> String {
     let dest = file.target.as_deref().unwrap_or(&file.path);
     let dest = dest.strip_prefix("~/").unwrap_or(dest);
     dest.strip_prefix("./").unwrap_or(dest).to_string()
@@ -149,12 +151,48 @@ fn retired_target_warning(item: &RegistryItem) -> Option<String> {
     })
 }
 
+/// What the project decides about a plan: where files go, and which items it does not need.
+#[derive(Debug, Clone, Default)]
+pub struct Project {
+    /// The folder `@/` stands for (`""` or `"src/"`), from [`super::layout::alias_dir`].
+    pub alias: String,
+    /// Items the project already has its own of (its token stylesheet).
+    pub leave_out: Vec<String>,
+}
+
 /// Build the plan. Pure apart from checking which destinations already exist.
 pub fn build_install_plan(
     items: &[ResolvedItem],
     target: Target,
     project_root: &Path,
 ) -> Result<InstallPlan, String> {
+    plan_for(items, target, project_root, &Project::default())
+}
+
+/// [`build_install_plan`] for a project with its own layout.
+pub fn plan_for(
+    items: &[ResolvedItem],
+    target: Target,
+    project_root: &Path,
+    project: &Project,
+) -> Result<InstallPlan, String> {
+    let items: Vec<ResolvedItem> = items
+        .iter()
+        .filter(|r| !project.leave_out.contains(&r.item.name))
+        .cloned()
+        .map(|mut r| {
+            for f in &mut r.item.files {
+                f.target = Some(super::layout::place(
+                    project_root,
+                    target,
+                    &project.alias,
+                    &destination_for(f),
+                ));
+            }
+            r
+        })
+        .collect();
+    let items = items.as_slice();
     let mut writes = Vec::new();
     let mut npm = BTreeSet::new();
     let mut crates: Vec<RegistryCrate> = Vec::new();
@@ -238,7 +276,10 @@ pub fn render_plan(plan: &InstallPlan, root_name: &str, overwrite: bool) -> Stri
         (true, false) => "skip (exists)",
     };
     let mut lines: Vec<String> = Vec::new();
-    lines.push(format!("mz add {root_name} — target {}", plan.target));
+    lines.push(format!(
+        "mz add {root_name}: Mzizi components for {} project",
+        plan.target.project()
+    ));
     lines.push(String::new());
     let deps = plan
         .items
@@ -311,8 +352,24 @@ pub fn render_plan(plan: &InstallPlan, root_name: &str, overwrite: bool) -> Stri
 pub struct ApplyResult {
     /// Files written.
     pub written: Vec<String>,
-    /// Existing files left alone.
+    /// Existing files left alone, because they differ from Mzizi's.
     pub skipped: Vec<String>,
+    /// Files that were already there and are Mzizi's own.
+    pub same: Vec<String>,
+}
+
+/// The body the plan has for `path`. Where two items carry it, the last one wins.
+pub fn planned_bytes(plan: &InstallPlan, path: &str) -> Option<Vec<u8>> {
+    plan.items
+        .iter()
+        .rev()
+        .flat_map(|r| r.item.files.iter().rev())
+        .find(|f| {
+            f.content.is_some()
+                && !(plan.target == Target::Mzizi && is_crate_owned_source(f))
+                && destination_for(f) == path
+        })
+        .map(bytes_of)
 }
 
 /// Write the plan. `overwrite` is opt-in: silently replacing an edited file cannot be undone.
@@ -321,37 +378,44 @@ pub fn apply_plan(
     project_root: &Path,
     overwrite: bool,
 ) -> Result<ApplyResult, String> {
-    let mut contents: Vec<(String, Vec<u8>)> = Vec::new();
-    for r in &plan.items {
-        for file in &r.item.files {
-            if file.content.is_none()
-                || (plan.target == Target::Mzizi && is_crate_owned_source(file))
-            {
-                continue;
-            }
-            let dest = destination_for(file);
-            let bytes = bytes_of(file);
-            match contents.iter_mut().find(|(d, _)| *d == dest) {
-                Some(slot) => slot.1 = bytes,
-                None => contents.push((dest, bytes)),
-            }
-        }
-    }
+    apply_plan_with(plan, project_root, &|_| overwrite)
+}
+
+/// [`apply_plan`], deciding for each file that is already there whether to replace it.
+pub fn apply_plan_with(
+    plan: &InstallPlan,
+    project_root: &Path,
+    overwrite: &dyn Fn(&str) -> bool,
+) -> Result<ApplyResult, String> {
     let mut result = ApplyResult::default();
+    let mut lock = Lock::read(project_root)?;
+    let before = lock.clone();
     for w in &plan.writes {
-        if w.exists && !overwrite {
-            result.skipped.push(w.path.clone());
+        let body = &planned_bytes(plan, &w.path)
+            .ok_or_else(|| format!("internal: no content for planned write {}", w.path))?;
+        let entry = Entry {
+            part: w.from.clone(),
+            kind: plan.target.as_str().into(),
+            fingerprint: fingerprint(body),
+        };
+        if w.exists && !overwrite(&w.path) {
+            let there = crate::pathsafe::safe_read(project_root, &w.path);
+            if there.is_ok_and(|t| fingerprint(&t) == entry.fingerprint) {
+                result.same.push(w.path.clone());
+                lock.files.insert(w.path.clone(), entry);
+            } else {
+                result.skipped.push(w.path.clone());
+            }
             continue;
         }
         resolve_within(project_root, &w.path)
             .ok_or_else(|| format!("refusing to write outside project root: {}", w.path))?;
-        let body = contents
-            .iter()
-            .find(|(d, _)| *d == w.path)
-            .map(|(_, b)| b)
-            .ok_or_else(|| format!("internal: no content for planned write {}", w.path))?;
         safe_write(project_root, &w.path, body)?;
         result.written.push(w.path.clone());
+        lock.files.insert(w.path.clone(), entry);
+    }
+    if lock != before {
+        lock.write(project_root)?;
     }
     Ok(result)
 }
