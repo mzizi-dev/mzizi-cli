@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Security — `zbus` moves past RUSTSEC-2026-0752 (2027-01-01)
+
+Refs mzizi-dev/mzizi-registry#967. `zbus` is 6.12.0. It reaches the system keychain on Linux, where `mz login` keeps a token; the old version could stop answering. It ships with the next release.
+
 ### Changed — the install docs and the Homebrew source say 0.19.1 is out (2027-01-01)
 
 Refs mzizi-dev/homebrew-tap#12. `packaging/homebrew/mz.rb` has 0.19.1 and its checksums, and the README and `docs/install.md` name it as the latest release.
