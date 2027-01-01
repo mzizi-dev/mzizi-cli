@@ -33,9 +33,13 @@ struct Data {
     rules: Vec<(String, String)>,
 }
 
-/// The words of a source file that could be classes. The registry splits the same way.
+/// The words of a source file that could be classes. A class can hold a quote of the other kind
+/// (`[&_svg:not([class*='size-'])]:size-4`), so the text is also split with one kind left whole. The
+/// registry splits the same way.
 fn words(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`'))
+    ["\"'`", "\"`", "'`"]
+        .into_iter()
+        .flat_map(move |quotes| text.split(move |c: char| c.is_whitespace() || quotes.contains(c)))
 }
 
 static NAMES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"--[\w-]+").expect("static pattern"));
@@ -149,14 +153,15 @@ mod tests {
             "values": {"--animate-spin": "spin 1s", "--other": "1"},
             "properties": {"--tw-ring": "@property --tw-ring{}", "--tw-x": "@property --tw-x{}"},
             "keyframes": {"spin": "@keyframes spin{}", "ping": "@keyframes ping{}"},
-            "rules": [["flex", ".flex{}"], ["spin", ".spin{animation:var(--animate-spin)}"],
+            "rules": [["flex", ".flex{}"], ["[&_b:not([class*='x'])]:p-1", ".quoted{}"], ["spin", ".spin{animation:var(--animate-spin)}"],
                       ["ring", ".ring{--tw-ring:1}"], ["grid", ".grid{}"]]
         }))
         .unwrap();
-        let source = "<p className={cn(\"ring flex\", x && 'spin')} />";
+        let source = "<p className={cn(\"ring [&_b:not([class*='x'])]:p-1 flex\", x && 'spin')} />";
         let css = data.sheet(&words(source).collect()).unwrap();
         for part in [
             "--animate-spin: spin 1s;",
+            ".quoted{}",
             "@keyframes spin{}",
             "@property --tw-ring{}",
         ] {

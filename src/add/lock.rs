@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::LazyLock;
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -71,12 +73,17 @@ impl Lock {
     }
 }
 
+static GENERATED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^/\* GENERATED from [^*]*\*/").expect("static pattern"));
+
 /// A file's fingerprint: the same for two copies that differ only in what a formatter changes
-/// (spaces, line ends, quotes, semicolons, trailing commas, wrapping brackets). The registry
+/// (spaces, line ends, quotes, semicolons, trailing commas, wrapping brackets), or in the line that
+/// says a stylesheet was generated. The registry
 /// computes it the same way for every version it has published (`scripts/generate-updates.mjs`).
 pub fn fingerprint(bytes: &[u8]) -> String {
     let digest = match std::str::from_utf8(bytes) {
         Ok(text) => {
+            let text = GENERATED.replace(text, "");
             let kept: String = text
                 .chars()
                 .filter(|c| !c.is_whitespace() && !";,()'\"`".contains(*c))
@@ -97,6 +104,13 @@ mod tests {
         let a = fingerprint(b"export const a = ('x');\n");
         assert_eq!(a, fingerprint(b"export const a = \"x\"\r\n"));
         assert_ne!(a, fingerprint(b"export const a = 'y'"));
+        // A stylesheet arrives with a line that says it was generated.
+        assert_eq!(
+            fingerprint(b"a{b:c}"),
+            fingerprint(
+                b"/* GENERATED from styles/pattern/a.css by `x`. Edit that file. */\na{b:c}"
+            )
+        );
         // The registry's `__tests__/sets/updates.test.ts` has the same pair.
         assert_eq!(a, "0d3d9996593600ff");
     }

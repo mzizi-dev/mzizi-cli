@@ -45,8 +45,9 @@ fn part(name: &str, target: &str, content: &str, deps: &[&str]) -> (String, Valu
 fn registry() -> Registry {
     let data = json!({
         "format": 1, "through": "5.0.0",
-        "past": {"card.tsx": [fingerprint(OLD.as_bytes())], "index.tsx": [fingerprint(b"old icons")]},
-        "installed": {"lib/icons/index.tsx": "icons"},
+        "past": {"card.tsx": [fingerprint(OLD.as_bytes())], "index.tsx": [fingerprint(b"old icons"), fingerprint(b"old b")]},
+        "installed": {"lib/icons/index.tsx": "icons", "lib/two/index.tsx": "two-a"},
+        "shared": {"lib/two/index.tsx": {fingerprint(b"old b"): "two-b"}},
         "tokens": {
             "light": {"--background": {"now": "#f3f2ee", "was": ["#faf9f5"]},
                       "--mineral-cobalt": {"now": "#0047ab", "was": []}},
@@ -64,6 +65,8 @@ fn registry() -> Registry {
         ),
         part("card", "components/ui/card.tsx", NEW, &["edge"]),
         part("icons", "lib/icons/index.tsx", "new icons", &[]),
+        part("two-a", "lib/two/index.tsx", "new a", &[]),
+        part("two-b", "lib/two/index.tsx", "new b", &[]),
         (
             "https://crates.io/api/v1/crates/mzizi-roots".to_string(),
             json!({"crate": {"max_stable_version": "0.29.0"}, "versions": []}),
@@ -224,10 +227,13 @@ fn a_part_that_lands_under_another_name_is_found() {
         ),
         ("src/lib/icons/index.tsx", "old icons"),
         ("src/lib/other/index.tsx", "old icons"),
+        // Two parts land here, and this file is the second one's.
+        ("src/lib/two/index.tsx", "old b"),
     ]);
     run(d.path(), &["--write"]).1.unwrap();
     assert_eq!(read(&d, "src/lib/icons/index.tsx"), "new icons");
     assert_eq!(read(&d, "src/lib/other/index.tsx"), "old icons");
+    assert_eq!(read(&d, "src/lib/two/index.tsx"), "new b");
 }
 
 #[test]

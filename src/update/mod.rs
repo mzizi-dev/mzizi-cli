@@ -36,6 +36,9 @@ struct Data {
     past: HashMap<String, BTreeSet<String>>,
     /// Where a part lands when that is not its own name, and the part.
     installed: HashMap<String, String>,
+    /// A place two parts can land in, and the part each fingerprint there belongs to.
+    #[serde(default)]
+    shared: HashMap<String, HashMap<String, String>>,
     tokens: tokens::Themes,
     /// A token name that is gone, and the one to use.
     retired: BTreeMap<String, String>,
@@ -596,10 +599,13 @@ fn find(root: &Path, alias: &str, lock: &Lock, data: &Data) -> Vec<Found> {
         // The registry names the place without the project's own `src/`.
         let place = path.strip_prefix(alias).unwrap_or(&path);
         let place = place.strip_prefix("src/").unwrap_or(place);
+        let held = data.shared.get(place).and_then(|parts| {
+            let bytes = std::fs::read(root.join(&path)).ok()?;
+            parts.get(&fingerprint(&bytes))
+        });
         found.push(Found {
-            part: data
-                .installed
-                .get(place)
+            part: held
+                .or_else(|| data.installed.get(place))
                 .cloned()
                 .unwrap_or_else(|| stem.to_string()),
             path,
