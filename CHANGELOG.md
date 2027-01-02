@@ -4,6 +4,12 @@ All notable changes to this project are recorded here, in the Keep a Changelog s
 
 ## [Unreleased]
 
+### Changed — a Rust project gets no React files it can't run (2027-01-02)
+
+Refs #44.
+
+- **`mz add` stops, and says why, when a part has no build for a Rust, Swift or Kotlin project.** It used to plan the part's React files, 41 of them for a whole page layout, with npm packages to match. Pass `--type tsx` to take them anyway. A stylesheet or a list of words still goes to every project.
+
 ### Added — `mz ready` runs every check before a push (2027-01-01)
 
 Closes #47.

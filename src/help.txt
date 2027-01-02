@@ -61,9 +61,11 @@ OPTIONS FOR `add`
                            Which type to install (--target is the same flag;
                            rust is an alias of mzizi, typescript of tsx). When
                            omitted the type comes from the project, then from
-                           the only type the component has. A component with
-                           several types and no signal on disk is refused with
-                           the list of its types, never guessed.
+                           the only type the component has. A Rust, Swift or
+                           Kotlin project gets no React or Astro files unless
+                           you pass their type. A component with several types
+                           and no signal on disk is refused with the list of
+                           its types, never guessed.
   --dry-run                Print the plan and write nothing.
   --overwrite              Replace files that already exist. Off by default.
 
