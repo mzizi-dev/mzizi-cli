@@ -321,3 +321,18 @@ fn a_set_with_no_build_for_the_project_says_which_builds_it_has() {
         "{e}"
     );
 }
+
+#[test]
+fn a_rust_project_gets_no_react_files_unless_it_asks_for_them() {
+    let d = project(&[("Cargo.toml", "")]);
+    for args in [&["row"][..], &["row", "--dry-run"]] {
+        let e = run(d.path(), args).1.unwrap_err();
+        assert!(
+            e.contains("row is not ready for a Rust project yet") && e.contains("--type tsx"),
+            "{e}"
+        );
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 1);
+    }
+    run(d.path(), &["row", "--type", "tsx"]).1.unwrap();
+    assert!(d.path().join("components/ui/row.tsx").exists());
+}

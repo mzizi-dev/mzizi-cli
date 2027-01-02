@@ -194,6 +194,39 @@ pub enum Choice {
     Error(String),
 }
 
+/// Why a component that is only for React or Astro stays out of this project, or `None`. A Rust, Swift or
+/// Kotlin project can't run it, so its files would be dead weight, with npm packages to match. An
+/// Astro project can, and so can any project that asks with `--type tsx`. `paths` are the
+/// component's files: a stylesheet or a list of words is for every project.
+pub fn no_build_here(
+    name: &str,
+    available: &[Target],
+    paths: &[&str],
+    detected: Option<&TargetDetection>,
+) -> Option<String> {
+    let here = detected?.target?;
+    let runs_scripts = matches!(here, Target::Tsx | Target::Astro);
+    let script = paths.iter().any(|p| {
+        Path::new(p)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| matches!(e, "ts" | "tsx" | "js" | "jsx" | "mjs"))
+    });
+    let (has, flag) = match available {
+        [Target::Tsx] => ("a React build", "--type tsx"),
+        [Target::Astro] => ("an Astro build", "--type astro"),
+        [Target::Tsx, Target::Astro] => ("React and Astro builds", "--type tsx or --type astro"),
+        _ => return None,
+    };
+    if runs_scripts || !script {
+        return None;
+    }
+    Some(format!(
+        "{name} is not ready for {} project yet: it has only {has}, so nothing was added. To take those files anyway, pass {flag}.",
+        here.project()
+    ))
+}
+
 /// Decide the type for one component. Pure.
 pub fn choose_target(
     name: &str,
@@ -231,7 +264,7 @@ pub fn choose_target(
     if available.len() == 1 {
         let only = available[0];
         let looks = match detected.and_then(|d| d.target) {
-            Some(t) => format!(" (the project looks like {t}, which {name} does not have)"),
+            Some(t) => format!("; it has none for {} project", t.project()),
             None => String::new(),
         };
         return Choice::Chosen {
@@ -588,6 +621,44 @@ mod tests {
         };
         let c = choose_target("mzizi-tokens-swift", &[Target::Swift], None, Some(&d));
         assert_eq!(target_of(c), Target::Swift);
+    }
+    #[test]
+    fn keeps_react_files_out_of_a_project_that_cannot_run_them() {
+        let project = |target| TargetDetection {
+            target: Some(target),
+            reason: String::new(),
+        };
+        let part = ["components/ui/sheet.tsx", "styles/sheet.css"];
+        for target in [Target::Mzizi, Target::Swift, Target::Kotlin] {
+            let d = project(target);
+            let why = no_build_here("sheet", &[Target::Tsx], &part, Some(&d)).unwrap();
+            assert!(
+                why.contains(&format!("not ready for {} project", target.project()))
+                    && why.contains("--type tsx"),
+                "{why}"
+            );
+            let both = [Target::Tsx, Target::Astro];
+            let why = no_build_here("sheet", &both, &part, Some(&d)).unwrap();
+            assert!(why.contains("--type tsx or --type astro"), "{why}");
+            // It has a build here, or it is a stylesheet.
+            assert_eq!(
+                no_build_here("sheet", &[Target::Tsx, target], &part, Some(&d)),
+                None
+            );
+            assert_eq!(
+                no_build_here("sheet", &[Target::Tsx], &part[1..], Some(&d)),
+                None
+            );
+        }
+        for target in [Target::Tsx, Target::Astro] {
+            let d = project(target);
+            assert_eq!(
+                no_build_here("sheet", &[Target::Tsx], &part, Some(&d)),
+                None
+            );
+        }
+        // Asked for by type, or a project that says nothing.
+        assert_eq!(no_build_here("sheet", &[Target::Tsx], &part, None), None);
     }
     #[test]
     fn refuses_several_types_with_no_signal() {

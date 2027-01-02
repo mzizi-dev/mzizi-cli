@@ -17,7 +17,8 @@ use registry::{
     look_up, resolve_closures,
 };
 use target::{
-    Choice, Target, TargetDetection, choose_target, detect_target, parse_target, targets_joined,
+    Choice, Target, TargetDetection, choose_target, detect_target, no_build_here, parse_target,
+    targets_joined,
 };
 
 fn fail<T>(m: impl Into<String>) -> Result<T> {
@@ -222,8 +223,16 @@ fn add_one(
     fetch: &dyn Fetch,
 ) -> Result<()> {
     let (available, item) = look_up(fetch, name).map_err(e)?;
-    if let Some(set) = item.filter(RegistryItem::is_set) {
-        return add_set(name, &set, requested, detected, flags, io, fetch);
+    if let Some(set) = item.as_ref().filter(|i| i.is_set()) {
+        return add_set(name, set, requested, detected, flags, io, fetch);
+    }
+    if requested.is_none()
+        && let Some(item) = &item
+    {
+        let paths: Vec<&str> = item.files.iter().map(|f| f.path.as_str()).collect();
+        if let Some(why) = no_build_here(name, &available, &paths, detected) {
+            return fail(why);
+        }
     }
     let (target, reason) = match choose_target(name, &available, requested, detected) {
         Choice::Error(m) => return fail(m),
